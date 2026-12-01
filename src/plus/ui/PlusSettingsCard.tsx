@@ -4,6 +4,7 @@ import { plusStore } from '../plusStore';
 import { usePlus } from '../usePlus';
 import { SCENES } from '../scenes';
 import { canStartRestore } from '../storeState';
+import { KeepTail } from './KeepTail';
 import { PLUS_ENTRIES } from './PlusIntroScreen';
 
 /**
@@ -62,7 +63,7 @@ export function PlusSettingsCard() {
       ) : (
         <>
           <p className="plus-card-copy">{COPY.headline}</p>
-          <p className="plus-card-sub">{COPY.catalogSummary}</p>
+          <p className="plus-card-sub"><KeepTail text={COPY.catalogSummary} after="・" /></p>
           <button
             type="button"
             className="plus-primary"

@@ -3,13 +3,22 @@
 Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します。
 このドキュメントは「どうビルドするか」「なぜこの設定なのか」「提出までに何が残っているか」をまとめたものです。
 
-更新日 2026年11月28日（Xcode 26.2 / iOS 26.2 SDK）
+更新日 2026年12月1日（Xcode 26.2 / iOS 26.2 SDK）
 
 現行の提出候補は Fire Task Plus を含む 1.1 (3) です。掲載文と審査メモは [App Store 提出情報](APP_STORE_SUBMISSION.md) にあります。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
 
 [Apple の SDK 要件](https://developer.apple.com/news/upcoming-requirements/)
 
 ### 今回のローカル検証
+
+2026年12月1日（Plus 画面の折り返し修正後のコード）:
+
+- lint、型検査、Web 本番ビルド、iOS 向けバンドルの監査、単体テスト 435 件を通過しました。WebKit E2E は 50 件（workers 2）を通過し、npm 監査の検出は 0 件でした（監査は修正前、依存関係の変更なし）。
+- iPhone 17 Pro のシミュレータで `AppStoreQA` の 2 件（保存と Fire の取り消し、ローカル StoreKit の購入・再起動・復元・返金）を通過しました。
+- 署名なしの arm64 Archive を作成し、プライバシーマニフェスト 3 件、テスト用 StoreKit ファイル・模擬購入コードの除外を確認しました。**配布用の Archive は署名して作り直してください。**
+- [Apple の提出要件](https://developer.apple.com/news/upcoming-requirements/)（Xcode 26 / iOS 26 SDK 以降、iOS 13 以降が対象）を同日に確認しました。
+
+2026年11月28日（以下の署名 Archive と実機確認は修正前のコード）:
 
 - ビルド 3 は lint、型検査、Web 本番ビルド、iOS 向けバンドルの監査、単体テスト 434 件、WebKit E2E 50 件を通過しました。npm 監査の検出は 0 件です。
 - iPhone 17 Pro のローカル StoreKit テストで、価格取得、購入、再起動後の利用権、復元、返金を確認しました。StoreKit の通知が購入・復元と重なった場合は利用権を再確認し、アプリを再表示したときも最新の利用権を取得します。

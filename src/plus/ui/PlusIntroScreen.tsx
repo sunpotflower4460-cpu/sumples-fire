@@ -6,6 +6,7 @@ import { sceneSettingsOf } from '../plusPreferences';
 import { plusStore } from '../plusStore';
 import type { PlusRoute } from '../plusStore';
 import { usePlus } from '../usePlus';
+import { KeepTail } from './KeepTail';
 import { PlusDialog } from './PlusDialog';
 import { PurchaseButton, PurchaseStatus } from './PurchaseStatus';
 import type { FlameId } from '../flames';
@@ -149,7 +150,7 @@ export function PlusIntroScreen() {
               <>
                 <PurchaseButton store={store} />
                 <p className="plus-one-time">{COPY.oneTime}</p>
-                <p className="plus-fineprint">{COPY.freeRemains}</p>
+                <p className="plus-fineprint"><KeepTail text={COPY.freeRemains} after="、" /></p>
               </>
             )}
             <PurchaseStatus store={store} />

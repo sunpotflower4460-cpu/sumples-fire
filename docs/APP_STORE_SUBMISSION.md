@@ -2,7 +2,7 @@
 
 Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に iOS 版 1.1 と買い切り商品を登録し、日本語の掲載文、サポート URL、App Review メモを保存しました。どちらも提出準備中です。[iOS 版 1.1 の下書き](https://appstoreconnect.apple.com/apps/6840262464/distribution/ios/version/inflight)
 
-更新日 2026年11月28日
+更新日 2026年12月1日
 
 ## アプリ情報
 
@@ -127,10 +127,10 @@ Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に
 
 ## スクリーンショット
 
-Release アプリを iPhone シミュレータで起動して撮影し、PNG の寸法と表示内容を確認しました。入力画面はビルド 3 で中・大サイズを撮り直し、保存ボタンまで表示しています。iPhone 向けの設定であるため iPad 掲載画像は不要です。
+2026年12月1日に Release アプリを iPhone シミュレータで起動して中・大サイズを撮り直し、PNG の寸法（透過なし）と表示内容を確認しました。App Store Connect で必須になるのは大サイズです（中サイズは任意）。iPhone 向けの設定であるため iPad 掲載画像は不要です。
 
-- iPhone 17 Pro（Dynamic Island、中サイズ）。1206 × 2622 px、下表の順に6枚。[iPhone 17 Pro の掲載画像](app-store-screenshots/1.1/iphone-17-pro/)
-- iPhone 17 Pro Max（Dynamic Island、大サイズ）。1320 × 2868 px、今日、入力、設定、Plus の順に4枚。[iPhone 17 Pro Max の掲載画像](app-store-screenshots/1.1/iphone-17-pro-max/)
+- iPhone 17 Pro Max（Dynamic Island、大サイズ・必須）。1320 × 2868 px、下表の順に6枚。[iPhone 17 Pro Max の掲載画像](app-store-screenshots/1.1/iphone-17-pro-max/)
+- iPhone 17 Pro（Dynamic Island、中サイズ・任意）。1206 × 2622 px、下表の順に6枚。[iPhone 17 Pro の掲載画像](app-store-screenshots/1.1/iphone-17-pro/)
 
 | 掲載順 | 画像名 | 内容 |
 | --- | --- | --- |
