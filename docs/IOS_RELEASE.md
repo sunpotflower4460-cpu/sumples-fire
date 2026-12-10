@@ -106,6 +106,7 @@ Simulator での実証（Release ビルド）:
 | Release の `CAPACITOR_DEBUG` | 空（= false） | `debug.xcconfig` は Debug 構成にのみ適用 |
 | In-App Purchase | 有効 | StoreKit 2 の非消耗型商品。配布には明示的な App ID を使用 |
 | 権限（カメラ・位置情報など） | なし | 使用していないため Usage Description も不要 |
+| 広告 | Google AdMob バナー（無料版のみ） | `GADApplicationIdentifier` と Google の `SKAdNetworkItems` を Info.plist に記載。非パーソナライズ広告のみで、トラッキング許可（ATT）は求めないため `NSUserTrackingUsageDescription` は置かない。**現在の ID は Google のテスト用**（`src/ads/adConfig.ts` と Info.plist） |
 | App Transport Security | 既定 | アプリ独自の通信先や例外設定はなし |
 
 ## 5. Privacy Manifest（`ios/App/App/PrivacyInfo.xcprivacy`）

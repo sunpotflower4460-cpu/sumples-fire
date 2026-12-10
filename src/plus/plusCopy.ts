@@ -18,10 +18,10 @@ export const COPY = {
   benefitSetsBody: `おすすめ${CAMPFIRE_PRESETS.length}組み合わせと、マイセット${CAMPFIRE_SET_SLOTS}枠。`,
   benefitHistoryTitle: '積み重ねを眺める',
   benefitHistoryBody: '月別・年間表示でFireの記録をふりかえる。',
-  catalogSummary: `炎${FLAME_IDS.length}種類・焚き火セット・月別と年間のふりかえり`,
+  catalogSummary: `炎${FLAME_IDS.length}種類・焚き火セット・月別と年間のふりかえり・広告なし`,
 
   tryIt: '試してみる',
-  oneTime: '一度の購入。月額料金はかかりません。',
+  oneTime: '一度の購入。月額料金はかかりません。広告も表示されなくなります。',
   freeRemains: 'タスクの追加・Fire・炭の記録は、これまでどおり無料です。',
   restore: '購入を復元',
   later: 'あとで',

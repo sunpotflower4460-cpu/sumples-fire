@@ -47,6 +47,7 @@ import './tactilePolish.css';
 import './japaneseWrap.css';
 import './lightThemeContrast.css';
 import './plus/plus.css';
+import './adBanner.css';
 
 // Durable storage must be ready before the first render: every hook reads its
 // initial state synchronously, and rendering early would show an empty list.
