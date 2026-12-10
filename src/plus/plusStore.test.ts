@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createPlusStore } from './plusStore';
+import { createPlusStore, RESTORE_WAIT_MS } from './plusStore';
 import type { PlusPurchaseService } from './purchaseService';
 import { DEFAULT_PLUS_PREFERENCES, parsePlusPreferences } from './plusPreferences';
 import type { PlusPreferences } from './plusPreferences';
@@ -265,6 +265,57 @@ describe('plusStore — purchase flows', () => {
 
     await store.recheckEntitlement();
     expect(store.getState().store).toMatchObject({ entitlement: 'notEntitled', justPurchased: false, revokedNotice: true });
+  });
+});
+
+describe('plusStore — a restore that does not answer', () => {
+  it('stops waiting, and still applies a success that arrives later', async () => {
+    vi.useFakeTimers();
+    try {
+      const { store } = createStore();
+      const service = createFakeService();
+      await store.init(service);
+      let answer!: (outcome: RestoreOutcome) => void;
+      service.restore = () => new Promise((resolve) => { answer = resolve; });
+
+      const restoring = store.restore();
+      await vi.advanceTimersByTimeAsync(RESTORE_WAIT_MS);
+      await restoring;
+      expect(store.getState().store.restore).toBe('unavailable');
+
+      service.checkEntitlement = async () => 'entitled';
+      answer('restored');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getState().store).toMatchObject({ restore: 'restored', entitlement: 'entitled' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('plusStore — a late restore answer', () => {
+  it('grants Plus without ending a purchase that started in the meantime', async () => {
+    vi.useFakeTimers();
+    try {
+      const { store } = createStore();
+      const service = createFakeService();
+      await store.init(service);
+      let answer!: (outcome: RestoreOutcome) => void;
+      service.restore = () => new Promise((resolve) => { answer = resolve; });
+      service.purchase = () => new Promise(() => {});
+
+      const restoring = store.restore();
+      await vi.advanceTimersByTimeAsync(RESTORE_WAIT_MS);
+      await restoring;
+      void store.purchase();
+      service.checkEntitlement = async () => 'entitled';
+      answer('restored');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.getState().store).toMatchObject({ entitlement: 'entitled', purchase: 'purchasing' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

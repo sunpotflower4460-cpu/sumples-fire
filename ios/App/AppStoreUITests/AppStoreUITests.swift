@@ -26,7 +26,10 @@ final class AppStoreUITests: XCTestCase {
         let titleField = app.textFields.firstMatch
         tap(titleField)
         titleField.typeText(title)
-        XCTAssertEqual(titleField.value as? String, title)
+        // On a busy Mac the keystrokes can still be arriving when typeText returns.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", title), object: titleField)
+        XCTAssertEqual(XCTWaiter().wait(for: [typed], timeout: 20), .completed,
+                       "The whole title must arrive, got \(String(describing: titleField.value))")
         let submit = app.buttons["タスクを薪にする"]
         reveal(submit)
         let keyboard = app.keyboards.firstMatch
@@ -41,6 +44,12 @@ final class AppStoreUITests: XCTestCase {
 
         app.terminate()
         launchApp()
+        // Records left by earlier runs can push this task past the first page.
+        let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "次の")).firstMatch
+        XCTAssertTrue(app.buttons["今日"].exists)
+        for _ in 0..<20 where !fire.waitForExistence(timeout: 3) && more.exists {
+            tap(more)
+        }
         tap(fire)
         tap(app.buttons["「\(title)」のFireを元に戻す"])
         XCTAssertTrue(fire.waitForExistence(timeout: 25))
@@ -93,6 +102,8 @@ final class AppStoreUITests: XCTestCase {
 
         tap(app.buttons["炭"])
         XCTAssertTrue(text(containing: "炭の記録").waitForExistence(timeout: 10))
+        // The heading exists while the tabs are still cross-fading.
+        Thread.sleep(forTimeInterval: 1.5)
         attachScreenshot("03-ash-archive")
 
         tap(app.buttons["今日"])

@@ -3,7 +3,13 @@ import { COPY } from '../plusCopy';
 import { plusStore } from '../plusStore';
 import { PlusDialog } from './PlusDialog';
 
-const Showcase = lazy(() => import('../guide/Showcase'));
+// The web version can lose this chunk (offline, or replaced by a new deploy).
+// A failed load must stay inside this screen instead of blanking the app.
+const Showcase = lazy(() => import('../guide/Showcase').catch(() => ({ default: ShowcaseUnavailable })));
+
+function ShowcaseUnavailable() {
+  return <p className="plus-help" role="status">紹介を読み込めませんでした。アプリを開き直してください。</p>;
+}
 
 export function PlusGuideScreen({ canGoBack }: { canGoBack: boolean }) {
   const headingId = useId();

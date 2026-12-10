@@ -40,6 +40,12 @@ describe('japanese phrase wrapping', () => {
     expect(insertJapaneseSoftWraps('ALL CLEAR')).toBe('ALL CLEAR');
   });
 
+  it('never splits decimals, accented words or emoji', () => {
+    for (const text of ['1.5', 'café', '1\uFE0F\u20E3', 'a-b']) {
+      expect(insertJapaneseSoftWraps(text)).toBe(text);
+    }
+  });
+
   it('is idempotent and ignores existing soft wraps', () => {
     const once = insertJapaneseSoftWraps('体験とアプリ設定');
     expect(once).toBe(`体験と${JP_SOFT_WRAP}アプリ設定`);

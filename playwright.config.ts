@@ -29,8 +29,9 @@ export default defineConfig({
       name: 'iphone-webkit',
       use: {
         ...devices['iPhone 15'],
-        // Keeps the Fire ritual at ~1s; one test opts back into full motion.
-        reducedMotion: 'reduce',
+        // Keeps the Fire ritual at ~1s; tests opt back into full motion where needed.
+        // `reducedMotion` is a browser context option: at the top of `use` it is ignored.
+        contextOptions: { reducedMotion: 'reduce' },
         colorScheme: 'light',
       },
     },

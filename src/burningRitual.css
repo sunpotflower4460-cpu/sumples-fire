@@ -23,9 +23,17 @@
 .ritual-bg {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 58% 40% at 50% 40%, color-mix(in srgb, var(--bg-glow) 48%, transparent), transparent 82%),
-    linear-gradient(180deg, #0a0a0d 8%, #181310 53%, #100d0e);
+  background: linear-gradient(180deg, #0a0a0d 8%, #181310 53%, #100d0e);
+}
+
+/* iOS 15–16.1 has no color-mix(). With var() inside, a plain fallback line
+   would not apply, so the glow is added only where the function exists. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .ritual-bg {
+    background:
+      radial-gradient(ellipse 58% 40% at 50% 40%, color-mix(in srgb, var(--bg-glow) 48%, transparent), transparent 82%),
+      linear-gradient(180deg, #0a0a0d 8%, #181310 53%, #100d0e);
+  }
 }
 
 .ritual-artwork {

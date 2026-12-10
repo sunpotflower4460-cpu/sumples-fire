@@ -5,6 +5,7 @@ import { MotionConfig } from 'framer-motion';
 import App from './App';
 import { initializeAppStorage } from './lib/appStorage';
 import { plusStore } from './plus/plusStore';
+import { PLUS_PREFERENCES_KEY } from './plus/plusConstants';
 import { AppModalIsolation } from './components/AppModalIsolation';
 import { AppScreenAnnouncer } from './components/AppScreenAnnouncer';
 import './styles.css';
@@ -54,6 +55,10 @@ void initializeAppStorage().finally(() => {
   // first render. Talking to the store (price, entitlement) never delays it.
   plusStore.hydrate();
   void plusStore.init();
+  // Follow Plus settings saved in another tab of the web version.
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === PLUS_PREFERENCES_KEY) plusStore.hydrate();
+  });
   if (Capacitor.isNativePlatform()) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void plusStore.recheckEntitlement();

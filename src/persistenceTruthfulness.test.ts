@@ -28,10 +28,10 @@ describe('persistence-truthful seed mutations', () => {
     expect(hookSource).toContain('const burningSeeds = seeds.map');
     expect(hookSource).toContain('const completedSeeds = sortFireTasks(');
     expect(hookSource).toContain('if (!saveStoredSeeds(storageDriverRef.current, completedSeeds))');
-    expect(hookSource).toContain('setSeeds(seeds);');
+    expect(hookSource).toContain('setSeeds(latest.map((seed) => (seed.id === id ? target : seed)));');
     expect(hookSource).toContain('Fireを完了できませんでした。タスクは残しています');
     expect(hookSource.indexOf('saveStoredSeeds(storageDriverRef.current, completedSeeds)'))
-      .toBeLessThan(hookSource.indexOf('const newStreakData = recordBurnForStreak(streakData)'));
+      .toBeLessThan(hookSource.indexOf('const newStreakData = recordBurnForStreak(streakRef.current)'));
   });
 
   it('does not change undo or delete state when their durable write fails', () => {

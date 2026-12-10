@@ -183,7 +183,7 @@ export const WEEKDAY_HEADERS = WEEKDAYS;
 export const describeDay = (day: DaySummary) => `${day.day}日、${day.count}件、炭${day.ash}`;
 
 /** Shown only as a clearly labelled example ("表示例"), never as the person's data. */
-export const createSampleRecords = (today: Date): BurnRecord[] => {
+export const createSampleRecords = (today: Date, latestDay = 31): BurnRecord[] => {
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
   const sample = [
@@ -197,6 +197,8 @@ export const createSampleRecords = (today: Date): BurnRecord[] => {
   ];
   const lastDay = new Date(year, month, 0).getDate();
   return sample
+    // Early in the current month the example must not show days still to come.
+    .map((entry) => ({ ...entry, day: Math.min(entry.day, latestDay) }))
     .filter((entry) => entry.day <= lastDay)
     .map((entry, index) => ({
       id: `sample-${index}`,
@@ -213,7 +215,7 @@ export const createSampleRecords = (today: Date): BurnRecord[] => {
 export const createSampleYearRecords = (today: Date): BurnRecord[] => (
   [5, 2, 0].filter((offset) => offset <= today.getMonth()).flatMap((offset) => {
     const month = new Date(today.getFullYear(), today.getMonth() - offset, 1);
-    return createSampleRecords(month)
+    return createSampleRecords(month, offset === 0 ? today.getDate() : undefined)
       .slice(0, offset === 0 ? undefined : offset === 2 ? 4 : 2)
       .map((record) => ({ ...record, id: `${record.dateKey}-${record.id}` }));
   })

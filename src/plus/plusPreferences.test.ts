@@ -14,6 +14,8 @@ import {
   serializePlusPreferences,
   switchScene,
   validatePlusPreferences,
+  mergeFlameTrial,
+  mergeSceneTrial,
 } from './plusPreferences';
 import { SCENE_IDS, SCENES } from './scenes';
 
@@ -133,5 +135,43 @@ describe('plus preferences storage', () => {
     expect(SCENES.lake.preset).toEqual(makeAmbientMix({ fire: 35, wind: 15 }));
     expect(SCENES.forest.preset).toEqual(makeAmbientMix({ fire: 35, rain: 20 }));
     for (const id of SCENE_IDS.slice(1)) expect(SCENES[id].artwork).toMatch(/\.webp$/);
+  });
+});
+
+describe('choices tried before Plus was verified', () => {
+  const saved = {
+    ...DEFAULT_PLUS_PREFERENCES,
+    flameMode: 'favorites' as const,
+    favoriteFlames: ['aurora' as const, 'lotus' as const],
+    scene: 'lake' as const,
+    mix: { ...DEFAULT_PLUS_PREFERENCES.mix, wind: 40 },
+    sceneMixes: { night: { ...DEFAULT_PLUS_PREFERENCES.mix, fire: 70 } },
+  };
+
+  it('keeps saved favourites when only a fixed flame was tried', () => {
+    const trial = { ...DEFAULT_PLUS_PREFERENCES, flameMode: 'fixed' as const, fixedFlame: 'comet' as const };
+    expect(mergeFlameTrial(saved, trial)).toEqual({
+      flameMode: 'fixed', fixedFlame: 'comet', favoriteFlames: ['aurora', 'lotus'],
+    });
+  });
+
+  it('ignores an empty favourites choice', () => {
+    const trial = { ...DEFAULT_PLUS_PREFERENCES, flameMode: 'favorites' as const };
+    expect(mergeFlameTrial(saved, trial)).toMatchObject({ flameMode: 'favorites', favoriteFlames: ['aurora', 'lotus'] });
+  });
+
+  it('applies the tried scene while keeping every other saved mix', () => {
+    const silentNight = { ...DEFAULT_PLUS_PREFERENCES.mix };
+    const trial = {
+      scene: 'coast' as const,
+      mix: { ...DEFAULT_PLUS_PREFERENCES.mix, waves: 55 },
+      sceneMixes: { night: silentNight },
+    };
+    const merged = mergeSceneTrial(saved, trial);
+    expect(merged.scene).toBe('coast');
+    expect(merged.mix.waves).toBe(55);
+    expect(merged.sceneMixes.night).toEqual(saved.sceneMixes.night);
+    expect(merged.sceneMixes.lake).toEqual(saved.mix);
+    expect(merged.sceneMixes.coast).toBeUndefined();
   });
 });

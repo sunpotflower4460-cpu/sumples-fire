@@ -153,6 +153,7 @@ export default function App() {
   const burnOriginRef = useRef<BurnOrigin | null>(null);
   const lastCompletedBurnOriginRef = useRef<BurnOrigin | null>(null);
   const recordBackdropRef = useRef<HTMLDivElement | null>(null);
+  const pendingRevealRef = useRef<{ id: string; opened: boolean } | null>(null);
   const dialogRef = useFocusTrap<HTMLElement>(isRecordOpen);
   const sheetDragRef = useSheetDrag<HTMLElement>(isRecordOpen);
   const focusSeedTiltRef = usePointerTilt<HTMLElement>();
@@ -257,6 +258,7 @@ export default function App() {
     setQuadrantFilter(null);
     setQueueVisibleCount(QUEUE_PAGE_SIZE);
     setNewSeedId(id);
+    pendingRevealRef.current = { id, opened: false };
     window.setTimeout(() => {
       if (focusTaskButtonById(id)) return;
       const fallback = focusFireButtonRef.current
@@ -353,6 +355,14 @@ export default function App() {
   const handleCancelDelete = () => {
     setPendingDeleteSeed(null);
   };
+
+  // Another tab of the web version can delete or burn the task being asked
+  // about. The question (and its ash warning) would then be out of date.
+  useEffect(() => {
+    if (!pendingDeleteSeed) return;
+    const current = allSeeds.find((seed) => seed.id === pendingDeleteSeed.id);
+    if (!current || current.burned !== pendingDeleteSeed.burned) setPendingDeleteSeed(null);
+  }, [allSeeds, pendingDeleteSeed]);
 
   const resetQueueView = () => {
     setQuadrantFilter(null);
@@ -484,6 +494,23 @@ export default function App() {
       setQueueVisibleCount(QUEUE_PAGE_SIZE);
     }
   }, [hasQueueTasks, quadrantFilter]);
+
+  // A new task can sort past the first page of the queue. Open that far and
+  // land on it, so adding a task never looks as if nothing happened.
+  useEffect(() => {
+    // One reveal per added task, so a later tap on the queue controls wins.
+    const reveal = pendingRevealRef.current;
+    if (!reveal) return;
+    const index = filteredQueueTasks.findIndex((seed) => seed.id === reveal.id);
+    if (index >= queueVisibleCount && !reveal.opened) {
+      reveal.opened = true;
+      setQueueVisibleCount(Math.ceil((index + 1) / QUEUE_PAGE_SIZE) * QUEUE_PAGE_SIZE);
+      return;
+    }
+    pendingRevealRef.current = null;
+    // The card is on screen only from the render after the queue opened.
+    if (reveal.opened) focusTaskButtonById(reveal.id);
+  }, [filteredQueueTasks, queueVisibleCount]);
 
   useEffect(() => {
     const hasBlockingLayer = isRecordOpen || pendingDeleteSeed !== null || burningTask !== null;
@@ -771,7 +798,12 @@ export default function App() {
               <h2 id="ash-screen-heading">炭の記録</h2>
             </div>
             <ScenePanel ashPoints={stats.totalAshPoints} />
-            <AshLegacy seeds={burnedTasks} onDelete={requestDelete} focusRecord={ashFocusRecord} />
+            <AshLegacy
+              seeds={burnedTasks}
+              onDelete={requestDelete}
+              focusRecord={ashFocusRecord}
+              onFocusHandled={() => setAshFocusRecord(null)}
+            />
           </section>
           </ScreenLayer>
         ) : null}

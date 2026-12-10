@@ -9,6 +9,18 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 // wrangler.json / .assetsignore (with local absolute paths) into the app.
 export default defineConfig(({ mode }) => ({
   plugins: mode === 'capacitor' ? [react()] : [react(), cloudflare()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change far less often than the app, so the web version can
+        // keep them cached across deploys.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-dom/client'],
+          motion: ['framer-motion'],
+        },
+      },
+    },
+  },
   test: {
     // Playwright owns e2e/; Vitest would otherwise try to run those specs.
     exclude: [...configDefaults.exclude, 'e2e/**'],

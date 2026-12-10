@@ -10,10 +10,11 @@ import {
   validatePlusPreferences,
 } from './plusPreferences';
 import type { PlusPreferences } from './plusPreferences';
+import { withTimeout } from './purchaseService';
 import type { PlusPurchaseService } from './purchaseService';
 import { selectPurchaseService } from './selectPurchaseService';
 import { canStartPurchase, canStartRestore, initialStoreState, isPlusActive, storeReducer } from './storeState';
-import type { EntitlementCheck, PlusStoreState, StoreAction } from './storeState';
+import type { EntitlementCheck, PlusStoreState, RestoreOutcome, StoreAction } from './storeState';
 
 /** The Plus screens. Only one is shown at a time; the rest of the stack waits underneath. */
 export type PlusRoute = 'guide' | 'intro' | 'flames' | 'scene' | 'sets' | 'monthly';
@@ -37,6 +38,9 @@ export type PlusState = {
   presetDraft: CampfirePreset | null;
 };
 
+/** Long enough for a sign-in with two-factor codes; after that, stop waiting. */
+export const RESTORE_WAIT_MS = 180_000;
+
 type PlusStoreDeps = {
   readPreferences: () => string | null;
   writePreferences: (value: string) => Promise<boolean>;
@@ -59,6 +63,7 @@ export const createPlusStore = (deps: PlusStoreDeps) => {
   let entitlementCheckId = 0;
   let entitlementEventVersion = 0;
   let saveChain: Promise<unknown> = Promise.resolve();
+  let restoreAttempt = 0;
   let returnFocus: HTMLElement | null = null;
 
   const emit = () => listeners.forEach((listener) => listener());
@@ -98,7 +103,7 @@ export const createPlusStore = (deps: PlusStoreDeps) => {
     if (!service) return;
     const result = await readEntitlement(service);
     if (result === undefined) return;
-    if (result === 'entitled' && state.store.purchase === 'pending') {
+    if (result === 'entitled' && (state.store.purchase === 'pending' || state.store.awaitingApproval)) {
       dispatch({ type: 'entitlementGranted' });
     } else {
       dispatch({ type: 'entitlementChecked', result });
@@ -146,18 +151,46 @@ export const createPlusStore = (deps: PlusStoreDeps) => {
     dispatch({ type: 'purchaseFinished', outcome });
   };
 
-  const restore = async () => {
-    if (!service || !canStartRestore(state.store)) return;
-    const eventVersion = entitlementEventVersion;
-    dispatch({ type: 'restoreStarted' });
-    let outcome = await service.restore();
+  const finishRestore = async (
+    purchaseService: PlusPurchaseService,
+    reportedOutcome: RestoreOutcome,
+    eventVersion: number,
+  ) => {
+    let outcome = reportedOutcome;
     if (outcome !== 'unavailable') {
       const reported = outcome === 'restored' ? 'entitled' : 'notEntitled';
-      const confirmed = await confirmTransactionEntitlement(service, reported, eventVersion);
+      const confirmed = await confirmTransactionEntitlement(purchaseService, reported, eventVersion);
       entitlementCheckId += 1;
       outcome = confirmed === 'entitled' ? 'restored' : 'nothing';
     }
     dispatch({ type: 'restoreFinished', outcome });
+  };
+
+  const restore = async () => {
+    if (!service || !canStartRestore(state.store)) return;
+    const purchaseService = service;
+    const eventVersion = entitlementEventVersion;
+    const attempt = ++restoreAttempt;
+    dispatch({ type: 'restoreStarted' });
+    const request = purchaseService.restore().catch((): RestoreOutcome => 'unavailable');
+    const first = await withTimeout<RestoreOutcome | 'waiting'>(request, RESTORE_WAIT_MS, 'waiting');
+    if (first !== 'waiting') {
+      await finishRestore(purchaseService, first, eventVersion);
+      return;
+    }
+    // Never leave the screen "checking" forever, and never drop a late success.
+    dispatch({ type: 'restoreFinished', outcome: 'unavailable' });
+    void request.then(async (late) => {
+      if (late !== 'restored') return;
+      if (attempt === restoreAttempt && state.store.purchase !== 'purchasing') {
+        await finishRestore(purchaseService, late, eventVersion);
+        return;
+      }
+      // A newer restore or purchase owns the status line: only grant Plus.
+      const confirmed = await confirmTransactionEntitlement(purchaseService, 'entitled', eventVersion);
+      entitlementCheckId += 1;
+      if (confirmed === 'entitled') dispatch({ type: 'entitlementGranted' });
+    });
   };
 
   /**

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CombustionFlame } from '../../components/CombustionFlame';
 import { applyCampfirePreset } from '../campfireSets';
 import { COPY } from '../plusCopy';
-import { sceneSettingsOf } from '../plusPreferences';
+import { mergeFlameTrial, mergeSceneTrial } from '../plusPreferences';
 import { plusStore } from '../plusStore';
 import type { PlusRoute } from '../plusStore';
 import { usePlus } from '../usePlus';
@@ -60,14 +60,12 @@ export function PlusIntroScreen() {
       return;
     }
     setApplying(true);
-    const changes = {
-      ...(flameDraft
-        ? { flameMode: flameDraft.flameMode, fixedFlame: flameDraft.fixedFlame, favoriteFlames: flameDraft.favoriteFlames }
-        : {}),
-      ...(sceneDraft ? sceneSettingsOf(sceneDraft) : {}),
-    };
-    const result = await plusStore.savePreferences(presetDraft
-      ? (current) => applyCampfirePreset(current, presetDraft) : changes);
+    const result = await plusStore.savePreferences((current) => (presetDraft
+      ? applyCampfirePreset(current, presetDraft)
+      : {
+        ...(flameDraft ? mergeFlameTrial(current, flameDraft) : {}),
+        ...(sceneDraft ? mergeSceneTrial(current, sceneDraft) : {}),
+      }));
     if (result.ok) {
       plusStore.acknowledgePurchase();
       plusStore.closeAll();

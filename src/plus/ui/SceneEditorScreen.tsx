@@ -10,7 +10,7 @@ import {
 import type { AmbientLayerId, AmbientMix } from '../ambientOptions';
 import { ambientPlayer } from '../ambientPlayer';
 import { COPY } from '../plusCopy';
-import { sceneSettingsOf, switchScene } from '../plusPreferences';
+import { mergeSceneTrial, sceneSettingsOf, switchScene } from '../plusPreferences';
 import type { PlusPreferences } from '../plusPreferences';
 import { plusStore } from '../plusStore';
 import { SCENE_IDS, SCENES } from '../scenes';
@@ -33,9 +33,14 @@ export function SceneEditorScreen({ ashPoints }: { ashPoints: number }) {
   const status = useAmbientStatus();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [view, setView] = useState<'scenes' | 'audio'>('scenes');
-  const [draft, setDraftState] = useState<PlusPreferences>(
-    () => state.sceneDraft ?? getEffectivePreferences(state.preferences, entitled),
+  // Nothing is drafted until the person changes something, so settings that are
+  // verified while this screen is open are shown (and saved) as they are.
+  const [edit, setEdit] = useState<{ settings: PlusPreferences; trial: boolean } | null>(
+    () => (state.sceneDraft ? { settings: state.sceneDraft, trial: true } : null),
   );
+  const effective = getEffectivePreferences(state.preferences, entitled);
+  const draft = !edit ? effective
+    : edit.trial && entitled ? { ...effective, ...mergeSceneTrial(effective, edit.settings) } : edit.settings;
   const playing = status !== 'stopped';
   const stage = entitled ? getCampfireStage(ashPoints) : SAMPLE_STAGE;
   const scene = SCENES[draft.scene];
@@ -49,8 +54,10 @@ export function SceneEditorScreen({ ashPoints }: { ashPoints: number }) {
   useEffect(() => () => ambientPlayer.stop(), [entitled]);
 
   const setDraft = (next: PlusPreferences) => {
-    setDraftState(next);
-    plusStore.setSceneDraft(next);
+    setEdit({ settings: next, trial: !entitled });
+    // Only a locked trial travels to the purchase screen. Once Plus is verified,
+    // an older trial must not be applied over newer choices.
+    plusStore.setSceneDraft(entitled ? null : next);
     setSaveStatus('idle');
     if (hasAmbientSound(next.mix)) ambientPlayer.setMix(next.mix);
     else ambientPlayer.stop();
@@ -79,6 +86,7 @@ export function SceneEditorScreen({ ashPoints }: { ashPoints: number }) {
     if (saving) return;
     setSaveStatus('saving');
     const result = await plusStore.savePreferences(sceneSettingsOf(draft));
+    if (result.ok) plusStore.setSceneDraft(null);
     setSaveStatus(result.ok ? 'saved' : 'failed');
   };
 

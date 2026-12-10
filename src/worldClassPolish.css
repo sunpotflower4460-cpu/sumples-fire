@@ -581,12 +581,26 @@ input[aria-invalid='true'] {
   border: 1px solid rgba(66, 39, 28, 0.12);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
-  background: rgba(253, 249, 244, 0.98);
+  background: rgb(253, 249, 244);
   box-shadow: 0 -30px 80px rgba(31, 20, 15, 0.22);
 }
 
+/* Opaque: scrolled form text must not ghost through the pinned title. */
 .sheet-drag-zone {
-  background: rgba(253, 249, 244, 0.96);
+  background: rgb(253, 249, 244);
+}
+
+/* The zone sticks inside the sheet's padding. Cover the strips above and
+   beside it too, behind the title (the zone is its own stacking context). */
+.sheet-drag-zone::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -24px;
+  right: -20px;
+  bottom: 0;
+  left: -20px;
+  background: inherit;
 }
 
 .sheet-handle {
@@ -762,6 +776,22 @@ input[aria-invalid='true'] {
 }
 
 @media (prefers-color-scheme: dark) {
+  .sheet-close {
+    color: var(--wc-muted);
+  }
+
+  .ghost-button,
+  .danger-button {
+    background: var(--wc-surface-muted);
+  }
+
+  /* The light-mode top highlight reads as a white line on dark fields. */
+  input,
+  select,
+  textarea {
+    box-shadow: none;
+  }
+
   :root {
     --wc-canvas: #0d0b0a;
     --wc-canvas-deep: #090807;
@@ -821,7 +851,10 @@ input[aria-invalid='true'] {
   }
 
   .record-sheet,
-  .sheet-drag-zone,
+  .sheet-drag-zone {
+    background: rgb(25, 22, 20);
+  }
+
   .fire-delete-modal {
     background: rgba(25, 22, 20, 0.98);
   }

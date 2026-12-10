@@ -60,7 +60,11 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 await transaction.finish()
                 return
             }
-            let state = transaction.revocationDate == nil ? "granted" : "revoked"
+            var state = transaction.revocationDate == nil ? "granted" : "revoked"
+            // A late refund of an older purchase must not lock a newer valid one.
+            if state == "revoked", await PlusStorePlugin.ownsPurchase(besides: transaction) {
+                state = "granted"
+            }
             publishEntitlementUpdate(state)
             await transaction.finish()
         case .unverified:
@@ -122,6 +126,21 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         // A transaction exists but could not be verified: we cannot say "not purchased".
         return sawUnverified ? "unknown" : "notEntitled"
+    }
+
+    /// A different, still valid purchase of the same product. The revoked
+    /// transaction itself is ignored: StoreKit can deliver its refund before
+    /// `currentEntitlements` has dropped it.
+    private static func ownsPurchase(besides revoked: Transaction) async -> Bool {
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let other) = result,
+               other.productID == revoked.productID,
+               other.id != revoked.id,
+               other.revocationDate == nil {
+                return true
+            }
+        }
+        return false
     }
 
     @objc func getEntitlement(_ call: CAPPluginCall) {

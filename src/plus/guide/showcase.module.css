@@ -45,7 +45,7 @@
 .mast .wrap, .footer .wrap { justify-content: space-between; }
 .mast .wrap { padding-block: .45rem; }
 .mast nav { gap: .1rem 1rem; min-width: 0; }
-.mast a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--muted); text-decoration: none; font-weight: 650; }
+.mast a { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; color: var(--muted); text-decoration: none; font-weight: 650; }
 .mast a:hover, .textLink:hover { color: #ffe0b5; }
 .mast .brand { gap: .38rem; color: var(--paper); font-size: 1.1rem; }
 .brand img { border-radius: 8px; }
@@ -73,7 +73,10 @@
   padding: .3rem 5% 0;
   border-radius: 14px 14px 0 0;
   background: #171515;
-  background: radial-gradient(ellipse at 50% 83%, color-mix(in srgb, var(--sample-glow) 40%, transparent), transparent 72%), #171515;
+}
+/* Without color-mix() (iOS 15–16.1) the plain stage colour above remains. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .stage { background: radial-gradient(ellipse at 50% 83%, color-mix(in srgb, var(--sample-glow) 40%, transparent), transparent 72%), #171515; }
 }
 .stage > span { inline-size: min(88%, 15.5rem); }
 .sampleBody { padding: clamp(.55rem, 3.5%, 1.1rem); }

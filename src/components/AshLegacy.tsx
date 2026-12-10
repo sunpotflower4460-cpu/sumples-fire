@@ -10,6 +10,7 @@ type AshLegacyProps = {
   onDelete: (id: string) => void;
   /** Open and focus one record (used by the monthly calendar). `nonce` re-triggers the same id. */
   focusRecord?: { id: string; nonce: number } | null;
+  onFocusHandled?: () => void;
 };
 
 const dateFormatter = new Intl.DateTimeFormat('ja-JP', {
@@ -34,7 +35,7 @@ function DeleteGlyph() {
   );
 }
 
-export function AshLegacy({ seeds, onDelete, focusRecord = null }: AshLegacyProps) {
+export function AshLegacy({ seeds, onDelete, focusRecord = null, onFocusHandled }: AshLegacyProps) {
   const [visibleRecordCount, setVisibleRecordCount] = useState(RECORD_PAGE_SIZE);
   const settledTotalAsh = seeds.reduce((sum, seed) => sum + seed.ashPoints, 0);
   // The headline number rolls up to the new score; it settles within 720ms and
@@ -60,6 +61,8 @@ export function AshLegacy({ seeds, onDelete, focusRecord = null }: AshLegacyProp
       const target = document.querySelector<HTMLElement>(`[data-ash-record-id="${CSS.escape(focusRecord.id)}"]`);
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      // A request is answered once; reopening this tab must not jump again.
+      onFocusHandled?.();
     }, 60);
     return () => window.clearTimeout(timer);
     // newestFirstSeeds only matters for locating the record at request time.

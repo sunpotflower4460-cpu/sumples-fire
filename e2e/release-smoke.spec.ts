@@ -171,7 +171,7 @@ test('privacy and support pages open and lead back to the app', async ({ page })
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.getByRole('link', { name: /プライバシーポリシー/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('プライバシーポリシー');
-  await expect(page.getByText('トラッキング')).toBeTruthy();
+  await expect(page.getByText('トラッキング').first()).toBeVisible();
   await page.getByRole('link', { name: '← アプリに戻る' }).click();
   await expect(page.locator('#app-screen-title')).toBeVisible();
 
@@ -209,4 +209,74 @@ test('full-motion ritual also completes and unlocks the app', async ({ browser }
   await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
   await expect(page.getByRole('group', { name: '直前のFire' })).toBeVisible();
   await context.close();
+});
+
+test('two tabs of the web version never overwrite each other', async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.goto('/');
+  await addTask(page, '一つ目のタブ');
+  await expect(fireButton(other, '一つ目のタブ')).toBeVisible();
+
+  // The other tab adds a task while this one is burning (full-length ritual).
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await fireButton(page, '一つ目のタブ').click();
+  await addTask(other, '二つ目のタブ');
+  await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
+
+  const expected = [{ title: '一つ目のタブ', burned: true }, { title: '二つ目のタブ', burned: false }];
+  for (const tab of [page, other]) {
+    await expect.poll(async () => (await storedSeeds(tab))
+      .map(({ title, burned }) => ({ title, burned }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'ja'))).toEqual(
+      [...expected].sort((a, b) => a.title.localeCompare(b.title, 'ja')),
+    );
+  }
+});
+
+test('a task deleted in another tab ends the ritual and leaves Fire usable', async ({ page, context }) => {
+  await addTask(page, '残るタスク');
+  // The later task sits in the queue, where the delete button is.
+  await addTask(page, '消されるタスク');
+  const other = await context.newPage();
+  await other.goto('/');
+
+  // Hold this tab's clock so the ritual cannot finish on its own, however slow
+  // the machine: only the deletion in the other tab may end it.
+  await page.clock.install();
+  await page.reload();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await fireButton(page, '消されるタスク').click();
+  await expect(page.locator('.burning-ritual')).toBeVisible();
+  await other.getByRole('button', { name: '「消されるタスク」を削除' }).click();
+  await other.getByRole('button', { name: '削除する' }).click();
+
+  await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
+  await page.clock.resume();
+  await fireButton(page, '残るタスク').click();
+  await expect(page.locator('.burning-ritual')).toBeVisible();
+  await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
+  expect((await storedSeeds(page)).map(({ title, burned }) => ({ title, burned })))
+    .toEqual([{ title: '残るタスク', burned: true }]);
+});
+
+test('a new task that sorts past the first page is shown and focused', async ({ page }) => {
+  for (let index = 1; index <= 8; index += 1) await addTask(page, `同じ分類のタスク${index}`);
+
+  const newest = fireButton(page, '同じ分類のタスク8');
+  await expect(newest).toBeInViewport();
+  await expect(newest).toBeFocused();
+});
+
+test('stored records that share an id are separated and burn one at a time', async ({ page }) => {
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify([
+    { id: 'd', title: '重複1', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'd', title: '重複2', createdAt: '2026-01-02T00:00:00.000Z' },
+  ])), SEEDS_KEY);
+  await page.reload();
+  await fireButton(page, '重複1').click();
+  await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
+
+  const seeds = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]') as { id: string; title: string; burned: boolean }[], SEEDS_KEY);
+  expect(new Set(seeds.map((seed) => seed.id)).size).toBe(2);
+  expect(seeds.filter((seed) => seed.burned).map((seed) => seed.title)).toEqual(['重複1']);
 });

@@ -187,6 +187,33 @@ describe('storeReducer — restore', () => {
     expect(isPlusActive(owner)).toBe(true);
   });
 
+  it('lets the person buy again after an explicit restore finds no pending purchase', () => {
+    const state = run([
+      { type: 'purchaseStarted' },
+      { type: 'purchaseFinished', outcome: 'pending' },
+      { type: 'restoreStarted' },
+      { type: 'restoreFinished', outcome: 'nothing' },
+    ], ready());
+    expect(state.purchase).toBe('idle');
+    expect(canStartPurchase(state)).toBe(true);
+  });
+
+  it('still thanks the person when an approval arrives after a restore found nothing', () => {
+    const state = run([
+      { type: 'purchaseStarted' },
+      { type: 'purchaseFinished', outcome: 'pending' },
+      { type: 'restoreStarted' },
+      { type: 'restoreFinished', outcome: 'nothing' },
+      { type: 'entitlementGranted' },
+    ], ready());
+    expect(state).toMatchObject({ entitlement: 'entitled', justPurchased: true, awaitingApproval: false });
+  });
+
+  it('replaces a refund notice with the result of a new restore', () => {
+    const state = run([{ type: 'entitlementRevoked' }, { type: 'restoreStarted' }], ready());
+    expect(state.revokedNotice).toBe(false);
+  });
+
   it('ignores a second restore while one is running', () => {
     const state = run([{ type: 'restoreStarted' }], ready());
     expect(storeReducer(state, { type: 'restoreStarted' })).toBe(state);

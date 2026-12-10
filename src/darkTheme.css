@@ -513,7 +513,7 @@ textarea {
 }
 
 input::placeholder,
-textarea::placeholder { color: rgba(245, 232, 211, 0.28); }
+textarea::placeholder { color: rgba(245, 232, 211, 0.55); }
 
 input:focus,
 select:focus,

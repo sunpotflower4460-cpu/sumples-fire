@@ -91,6 +91,15 @@ describe('fireStreak', () => {
     expect(recordBurnForStreak(today, new Date(2026, 7, 28, 18, 0))).toEqual(today);
   });
 
+  it('survives westward travel, but not a clock that jumped far back', () => {
+    const streak = { currentStreak: 20, longestStreak: 20, lastBurnDate: '2026-08-28' };
+    const dayBefore = new Date(2026, 7, 27, 12, 0);
+
+    expect(getEffectiveFireStreak(streak, dayBefore)).toEqual(streak);
+    expect(recordBurnForStreak(streak, dayBefore)).toEqual(streak);
+    expect(getEffectiveFireStreak(streak, new Date(2026, 7, 20, 12, 0)).currentStreak).toBe(0);
+  });
+
   it('rotates daily copy by local calendar date and repeats on the copy cycle', () => {
     const dayOne = new Date(2026, 0, 1, 23, 30);
     const dayTwo = new Date(2026, 0, 2, 0, 5);

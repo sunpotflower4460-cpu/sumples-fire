@@ -58,6 +58,12 @@ describe('yearly overview', () => {
     expect(new Set(samples.map((record) => record.month))).toEqual(new Set([6, 9, 11]));
     expect(new Set(samples.map((record) => record.id)).size).toBe(samples.length);
   });
+
+  it('never shows a day that has not happened yet', () => {
+    const early = createSampleYearRecords(new Date(2026, 11, 1));
+    expect(early.every((record) => record.dateKey <= '2026-12-01')).toBe(true);
+    expect(early.some((record) => record.month === 12)).toBe(true);
+  });
 });
 
 describe('collectBurnRecords', () => {

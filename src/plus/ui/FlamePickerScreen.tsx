@@ -7,7 +7,7 @@ import { AUTO_FLAME_IDS, FLAME_IDS, FLAME_TRAITS, getFlameEntry } from '../flame
 import type { FlameId } from '../flames';
 import { COPY } from '../plusCopy';
 import { plusStore } from '../plusStore';
-import { validatePlusPreferences } from '../plusPreferences';
+import { mergeFlameTrial, validatePlusPreferences } from '../plusPreferences';
 import type { FlameMode, PlusPreferences } from '../plusPreferences';
 import { getEffectivePreferences, usePlus } from '../usePlus';
 import { PlusDialog } from './PlusDialog';
@@ -40,9 +40,14 @@ export function FlamePickerScreen() {
   const headingId = useId();
   const preview = useFlamePreview();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
-  const [draft, setDraftState] = useState<PlusPreferences>(
-    () => state.flameDraft ?? getEffectivePreferences(state.preferences, entitled),
+  // Nothing is drafted until the person changes something, so settings that are
+  // verified while this screen is open are shown (and saved) as they are.
+  const [edit, setEdit] = useState<{ settings: PlusPreferences; trial: boolean } | null>(
+    () => (state.flameDraft ? { settings: state.flameDraft, trial: true } : null),
   );
+  const effective = getEffectivePreferences(state.preferences, entitled);
+  const draft = !edit ? effective
+    : edit.trial && entitled ? { ...effective, ...mergeFlameTrial(effective, edit.settings) } : edit.settings;
   const [activeId, setActiveId] = useState<FlameId>(() => (
     draft.flameMode === 'fixed'
       ? draft.fixedFlame
@@ -56,8 +61,10 @@ export function FlamePickerScreen() {
   const favoriteCount = draft.favoriteFlames.length;
 
   const setDraft = (next: PlusPreferences) => {
-    setDraftState(next);
-    plusStore.setFlameDraft(next);
+    setEdit({ settings: next, trial: !entitled });
+    // Only a locked trial travels to the purchase screen. Once Plus is verified,
+    // an older trial must not be applied over newer choices.
+    plusStore.setFlameDraft(entitled ? null : next);
     setSaveStatus('idle');
   };
 
@@ -93,6 +100,7 @@ export function FlamePickerScreen() {
       fixedFlame: draft.fixedFlame,
       favoriteFlames: draft.favoriteFlames,
     });
+    if (result.ok) plusStore.setFlameDraft(null);
     setSaveStatus(result.ok ? 'saved' : 'failed');
   };
 
