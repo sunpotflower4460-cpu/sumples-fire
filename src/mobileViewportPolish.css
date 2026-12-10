@@ -25,6 +25,62 @@
   max-height: 100%;
 }
 
+/* The backdrop now ends at the keyboard. iOS keyboards are translucent, so
+   continue the sheet's surface underneath them instead of showing the page.
+   (A shadow, because the backdrop clips its own overflow.) */
+.sheet-backdrop[data-keyboard-viewport] {
+  box-shadow: 0 100vh 0 100vh rgb(253, 249, 244);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sheet-backdrop[data-keyboard-viewport] {
+    box-shadow: 0 100vh 0 100vh rgb(25, 22, 20);
+  }
+}
+
+/* With the keyboard up, the visible height can be half a phone. Keep the
+   field being typed in and the save button; drop secondary chrome. */
+.sheet-backdrop[data-keyboard-viewport] .sheet-handle,
+.sheet-backdrop[data-keyboard-viewport] .sheet-header .eyebrow,
+.sheet-backdrop[data-keyboard-viewport] .form-helper {
+  display: none;
+}
+
+.sheet-backdrop[data-keyboard-viewport] > .record-sheet {
+  padding-top: 8px;
+  /* A sticky footer stops at the padding edge: let it reach the keyboard. */
+  padding-bottom: 0;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .sheet-drag-zone {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .sheet-header {
+  align-items: center;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .sheet-header h2 {
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .fire-form-fast {
+  gap: 10px;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .form-sticky-submit {
+  margin-bottom: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.sheet-backdrop[data-keyboard-viewport] .form-sticky-submit .primary-button {
+  min-height: 48px;
+  padding-block: 12px;
+}
+
 /* The header stays pinned at the physical top edge, so it carries the status
    bar inset itself: scrolled content never shows through behind the clock. */
 .mobile-app-shell .app-topbar {
@@ -78,7 +134,14 @@ body {
    last piece of scrollable content. Preserve the existing compact floor on
    ordinary phones, then add clearance only when the device safe area needs it. */
 .app-screen {
-  padding-bottom: max(164px, calc(env(safe-area-inset-bottom) + 162px));
+  /* Clear the tab bar (70px, 12px or the safe area above the edge) and
+     leave a small gap. */
+  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 86px);
+}
+
+/* The create button sits just above the tab bar on the right. */
+.mobile-app-shell.has-floating-action .app-screen {
+  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px);
 }
 
 .record-sheet {

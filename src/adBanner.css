@@ -9,11 +9,13 @@
 html[data-ad-banner] .bottom-tabs,
 html[data-ad-banner] .floating-action,
 html[data-ad-banner] .toast.toast-action {
-  translate: 0 calc(-1 * (var(--ad-banner-height, 0px) + 8px));
+  /* The tab bar normally floats max(12px, safe area) above the edge. Sitting
+     on the banner, it rests directly on it: no gap in between. */
+  translate: 0 calc(-1 * (var(--ad-banner-height, 0px) - max(0px, 12px - env(safe-area-inset-bottom))));
 }
 
 html[data-ad-banner] .app-screen {
-  margin-bottom: var(--ad-banner-height, 0px);
+  margin-bottom: calc(var(--ad-banner-height, 0px) - max(0px, 12px - env(safe-area-inset-bottom)));
 }
 
 /* Fill the strip behind and below the banner, so the page never shows

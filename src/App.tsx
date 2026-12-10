@@ -182,6 +182,12 @@ export default function App() {
       if (keyboardVisible) {
         backdrop.style.setProperty('--record-viewport-top', `${Math.max(0, viewport.offsetTop)}px`);
         backdrop.style.setProperty('--record-viewport-height', `${height}px`);
+        // The sheet just got shorter: bring the field being typed in back
+        // above the docked save button (scroll-margin keeps it clear).
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && backdrop.contains(active)) {
+          window.requestAnimationFrame(() => active.scrollIntoView({ block: 'nearest' }));
+        }
       }
     };
 
@@ -612,7 +618,7 @@ export default function App() {
   }, [isRecordOpen]);
 
   return (
-    <main ref={appShellRef} className={`mobile-app-shell fire-mode streak-${streakState}`}>
+    <main ref={appShellRef} className={`mobile-app-shell fire-mode streak-${streakState}${shouldShowFloatingAction ? ' has-floating-action' : ''}`}>
       <div className="ambient-embers" aria-hidden="true">
         <i /><i /><i /><i /><i /><i /><i /><i />
         <i /><i /><i /><i />
