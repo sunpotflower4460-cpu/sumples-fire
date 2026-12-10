@@ -80,6 +80,28 @@ export const switchScene = (settings: SceneSettings, scene: SceneId): SceneSetti
   };
 };
 
+/**
+ * A choice tried before Plus was verified starts from the free defaults, so it
+ * must be laid over the saved settings instead of replacing them.
+ */
+export const mergeFlameTrial = (saved: FlameSettings, trial: FlameSettings): FlameSettings => {
+  // "お気に入り" with nothing chosen was never a complete choice.
+  const source = trial.flameMode === 'favorites' && trial.favoriteFlames.length === 0 ? saved : trial;
+  return {
+    flameMode: source.flameMode,
+    fixedFlame: source.flameMode === 'fixed' ? source.fixedFlame : saved.fixedFlame,
+    favoriteFlames: source.flameMode === 'favorites' ? source.favoriteFlames : saved.favoriteFlames,
+  };
+};
+
+/** The tried scene and mix win; saved mixes for every other scene are kept. */
+export const mergeSceneTrial = (saved: SceneSettings, trial: SceneSettings): SceneSettings => {
+  const base = switchScene(saved, trial.scene);
+  const sceneMixes = { ...trial.sceneMixes, ...base.sceneMixes };
+  delete sceneMixes[trial.scene];
+  return { scene: trial.scene, mix: trial.mix, sceneMixes };
+};
+
 const normalizeFlameSettings = (raw: Record<string, unknown>): FlameSettings => {
   const favorites: FlameId[] = [];
   if (Array.isArray(raw.favoriteFlames)) {

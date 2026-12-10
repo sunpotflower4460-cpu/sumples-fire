@@ -96,7 +96,8 @@ export const insertJapaneseSoftWraps = (text: string): string => {
       while (end < source.length && ASCII_WORD.test(source[end] ?? '')) end += 1;
       out += source.slice(i, end);
       const next = source[end];
-      if (next && !SPACE.test(next) && !NO_BREAK_BEFORE.test(next)) {
+      // Only before Japanese text: "1.5", "café" or a keycap emoji stay whole.
+      if (next && !NO_BREAK_BEFORE.test(next) && (CJK.test(next) || OPENING.test(next))) {
         out += JP_SOFT_WRAP;
       }
       i = end;

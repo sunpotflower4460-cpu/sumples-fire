@@ -76,10 +76,12 @@ export function CampfireSetsScreen({ ashPoints }: { ashPoints: number }) {
     Math.max(0, CAMPFIRE_PRESETS.findIndex((preset) => preset.id === state.presetDraft?.id))
   ));
   const [slot, setSlot] = useState(0);
-  const [name, setName] = useState(() => effectivePreferences.campfireSets[0]?.name ?? '');
+  // null until typed: the saved name appears even if Plus is verified later.
+  const [typedName, setName] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const mine = entitled && view === 'mine';
   const saved = effectivePreferences.campfireSets[slot];
+  const name = typedName ?? saved?.name ?? '';
   const preset = CAMPFIRE_PRESETS[presetIndex];
   const preview = mine ? saved : campfireSetFromPreset(preset);
   const title = mine ? saved?.name ?? slotName(slot) : preset.name;
@@ -172,7 +174,7 @@ export function CampfireSetsScreen({ ashPoints }: { ashPoints: number }) {
                   checked={slot === index}
                   onChange={() => choose(() => {
                     setSlot(index);
-                    setName(effectivePreferences.campfireSets[index]?.name ?? '');
+                    setName(null);
                   })}
                 />
                 <span>{slotName(index)}<small>{effectivePreferences.campfireSets[index]?.name ?? '未保存'}</small></span>

@@ -45,6 +45,8 @@ export type PlusStoreState = {
   revokedNotice: boolean;
   /** Plus was just granted by a purchase in this session (drives the thank-you view). */
   justPurchased: boolean;
+  /** A purchase went to Ask to Buy / authentication and has not been answered. */
+  awaitingApproval: boolean;
 };
 
 export const initialStoreState: PlusStoreState = {
@@ -54,6 +56,7 @@ export const initialStoreState: PlusStoreState = {
   restore: 'idle',
   revokedNotice: false,
   justPurchased: false,
+  awaitingApproval: false,
 };
 
 export type EntitlementCheck = 'entitled' | 'notEntitled' | 'unknown';
@@ -93,7 +96,13 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
 
     case 'entitlementChecked': {
       if (action.result === 'entitled') {
-        return { ...state, entitlement: 'entitled', revokedNotice: false, purchase: purchaseAfterUpdate };
+        return {
+          ...state,
+          entitlement: 'entitled',
+          revokedNotice: false,
+          purchase: purchaseAfterUpdate,
+          awaitingApproval: false,
+        };
       }
       if (action.result === 'notEntitled') {
         // A *verified* "no entitlement" after owning it means a refund/revocation.
@@ -117,7 +126,8 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
         revokedNotice: false,
         purchase: purchaseAfterUpdate,
         // A pending purchase that completed later: thank them, but only quietly.
-        justPurchased: state.purchase === 'pending' ? true : state.justPurchased,
+        justPurchased: state.purchase === 'pending' || state.awaitingApproval ? true : state.justPurchased,
+        awaitingApproval: false,
       };
 
     case 'entitlementRevoked':
@@ -127,6 +137,7 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
         revokedNotice: true,
         purchase: purchaseAfterUpdate,
         justPurchased: false,
+        awaitingApproval: false,
       };
 
     case 'purchaseStarted':
@@ -144,12 +155,15 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
             purchase: 'idle',
             revokedNotice: false,
             justPurchased: true,
+            awaitingApproval: false,
           };
         case 'cancelled':
           // No message: the person simply changed their mind.
           return { ...state, purchase: 'idle' };
         case 'pending':
-          return { ...state, purchase: isPlusActive(state) ? 'idle' : 'pending' };
+          return isPlusActive(state)
+            ? { ...state, purchase: 'idle' }
+            : { ...state, purchase: 'pending', awaitingApproval: true };
         case 'unverified':
           return { ...state, purchase: 'unverified' };
         case 'restricted':
@@ -162,7 +176,8 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
 
     case 'restoreStarted':
       if (!canStartRestore(state)) return state;
-      return { ...state, restore: 'restoring' };
+      // A new request replaces the old notice, so its own result is visible.
+      return { ...state, restore: 'restoring', revokedNotice: false };
 
     case 'restoreFinished': {
       if (action.outcome === 'restored') {
@@ -172,10 +187,18 @@ export const storeReducer = (state: PlusStoreState, action: StoreAction): PlusSt
           restore: 'restored',
           revokedNotice: false,
           purchase: 'idle',
+          awaitingApproval: false,
         };
       }
       if (action.outcome === 'nothing') {
-        return { ...state, entitlement: 'notEntitled', restore: 'nothing' };
+        // The person asked and there is no purchase: an abandoned or declined
+        // pending purchase must not block trying again until the next launch.
+        return {
+          ...state,
+          entitlement: 'notEntitled',
+          restore: 'nothing',
+          purchase: state.purchase === 'pending' ? 'idle' : state.purchase,
+        };
       }
       // Could not reach the store: keep every verified entitlement as it was.
       return { ...state, restore: 'unavailable' };

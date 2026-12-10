@@ -99,6 +99,15 @@ html {
   min-height: 44px;
 }
 
+/* Desktop WebKit ignores the height of a native menu list (23px target). */
+.record-sheet select {
+  -webkit-appearance: menulist-button;
+  appearance: menulist-button;
+  height: 50px;
+  /* The fixed height must not squeeze enlarged text. */
+  padding-block: 0;
+}
+
 .card-delete-button,
 .ash-record-delete,
 .sheet-close {

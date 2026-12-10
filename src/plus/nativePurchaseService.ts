@@ -28,7 +28,6 @@ export interface PlusStorePlugin {
 
 const PRODUCT_TIMEOUT_MS = 15_000;
 const ENTITLEMENT_TIMEOUT_MS = 15_000;
-const RESTORE_TIMEOUT_MS = 60_000;
 
 export const createNativePurchaseService = (
   plugin: PlusStorePlugin = registerPlugin<PlusStorePlugin>('PlusStore'),
@@ -58,10 +57,11 @@ export const createNativePurchaseService = (
     (): PurchaseOutcome => 'failed',
   ),
 
-  restore: () => withTimeout<RestoreOutcome>(
-    plugin.restore({ productId: PLUS_PRODUCT_ID }).then((result) => result.outcome),
-    RESTORE_TIMEOUT_MS,
-    'unavailable',
+  // No timeout either: AppStore.sync() can wait for a sign-in with two-factor
+  // codes, and a late success must not be reported as a failure and dropped.
+  restore: () => plugin.restore({ productId: PLUS_PRODUCT_ID }).then(
+    (result) => result.outcome,
+    (): RestoreOutcome => 'unavailable',
   ),
 
   subscribe: (listener) => {

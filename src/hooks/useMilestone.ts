@@ -16,7 +16,11 @@ export function useMilestone(value: number, durationMs = MILESTONE_DURATION_MS) 
     const previous = previousRef.current;
     previousRef.current = value;
 
-    if (previous === null || value <= previous) return;
+    if (previous === null || value <= previous) {
+      // An undo can cancel the reset timer mid-celebration, so reset here.
+      if (previous !== null && value < previous) setIsCelebrating(false);
+      return;
+    }
 
     setIsCelebrating(true);
     const timer = window.setTimeout(() => setIsCelebrating(false), durationMs);

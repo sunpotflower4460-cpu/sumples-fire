@@ -70,15 +70,34 @@ describe('NativePreferencesDriver', () => {
     expect(loadStoredSeeds(driver)).toHaveLength(1);
   });
 
-  it('keeps the legacy value served only after migration succeeded', async () => {
+  it('keeps serving and later migrates the legacy value when a migration write fails', async () => {
     const native = createNative();
+    const realSet = native.set;
     native.set = vi.fn(async () => {
       throw new Error('native unavailable');
     });
     const mirror = createMirror({ [STORAGE_KEY]: seedJson });
 
-    await expect(NativePreferencesDriver.create(native, mirror, [STORAGE_KEY])).rejects.toThrow();
+    const driver = await NativePreferencesDriver.create(native, mirror, [STORAGE_KEY]);
+    expect(driver.getItem(STORAGE_KEY)).toBe(seedJson);
     expect(mirror.store.get(STORAGE_KEY)).toBe(seedJson);
+
+    native.set = realSet;
+    await NativePreferencesDriver.create(native, mirror, [STORAGE_KEY]);
+    expect(native.store.get(STORAGE_KEY)).toBe(seedJson);
+  });
+
+  it('retries a transient read error, and gives up when it persists', async () => {
+    const native = createNative({ [STORAGE_KEY]: seedJson });
+    native.get = vi.fn()
+      .mockRejectedValueOnce(new Error('bridge busy'))
+      .mockResolvedValue(seedJson);
+    const driver = await NativePreferencesDriver.create(native, createMirror(), [STORAGE_KEY]);
+    expect(driver.getItem(STORAGE_KEY)).toBe(seedJson);
+
+    native.get = vi.fn().mockRejectedValue(new Error('bridge gone'));
+    await expect(NativePreferencesDriver.create(native, createMirror(), [STORAGE_KEY])).rejects.toThrow('bridge gone');
+    expect(native.get).toHaveBeenCalledTimes(3);
   });
 
   it('writes to native storage in call order and mirrors to localStorage', async () => {

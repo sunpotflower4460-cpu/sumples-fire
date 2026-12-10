@@ -42,12 +42,23 @@ const normalizeStreak = (value: unknown): FireStreakData => {
   };
 };
 
+/**
+ * Travelling west (or correcting the clock) can leave the last Fire dated up to
+ * two days after "today". That Fire happened, so it must not end the streak.
+ */
+const isSlightlyAhead = (lastBurnDate: string, date: Date) => [1, 2].some((days) => {
+  const later = new Date(date);
+  later.setDate(later.getDate() + days);
+  return getLocalDateString(later) === lastBurnDate;
+});
+
 export const getEffectiveFireStreak = (streakData: FireStreakData, date = new Date()): FireStreakData => {
   if (streakData.currentStreak === 0 || !streakData.lastBurnDate) return streakData;
 
   const today = getLocalDateString(date);
   const yesterday = getPreviousLocalDateString(date);
   if (streakData.lastBurnDate === today || streakData.lastBurnDate === yesterday) return streakData;
+  if (isSlightlyAhead(streakData.lastBurnDate, date)) return streakData;
 
   return {
     ...streakData,
@@ -82,7 +93,10 @@ export const recordBurnForStreak = (streakData: FireStreakData, date = new Date(
   const today = getLocalDateString(date);
   const yesterday = getPreviousLocalDateString(date);
 
-  if (effectiveStreak.lastBurnDate === today) {
+  if (
+    effectiveStreak.lastBurnDate === today
+    || (effectiveStreak.currentStreak > 0 && effectiveStreak.lastBurnDate && isSlightlyAhead(effectiveStreak.lastBurnDate, date))
+  ) {
     return effectiveStreak;
   }
 

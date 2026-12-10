@@ -25,7 +25,8 @@ describe('one-tap Fire UX contract', () => {
     expect(hookSource).not.toContain('FIRE_UNDO_WINDOW_MS');
     expect(hookSource).not.toContain('undoTimerRef');
     expect(hookSource).toContain('createFireBurnUndoSnapshot(target, streakData)');
-    expect(hookSource).toContain('saveFireStreak(undoBurnSnapshot.streakBefore)');
+    expect(hookSource).toContain('getEffectiveFireStreak(undoBurnSnapshot.streakBefore)');
+    expect(hookSource).toContain('saveFireStreak(restoredStreak)');
   });
 
   it('keeps destructive deletion behind explicit confirmation', () => {

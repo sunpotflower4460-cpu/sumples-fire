@@ -64,7 +64,8 @@ const getAudioContext = async () => {
       audioContext = new AudioContextConstructor();
     }
 
-    if (audioContext.state === 'suspended') {
+    // iOS also reports 'interrupted' after a call or Siri; both need a resume.
+    if (audioContext.state !== 'running') {
       await audioContext.resume();
     }
 

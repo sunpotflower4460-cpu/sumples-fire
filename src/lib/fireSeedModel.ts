@@ -1,4 +1,12 @@
-import { difficultyAshPoints } from '../types/fireSeed';
+import {
+  categoryLabels,
+  difficultyAshPoints,
+  difficultyLabels,
+  levelLabels,
+  priorityLabels,
+  quadrantLabels,
+  stageLabels,
+} from '../types/fireSeed';
 import type { FireDifficulty, FireLevel, FireMatrixQuadrant, FirePriority, FireSeed } from '../types/fireSeed';
 
 export const nowIso = () => new Date().toISOString();
@@ -158,20 +166,33 @@ export const createStarterSeeds = (createId: () => string, timestamp = nowIso())
   }))
 );
 
+/** Stored text that is not a string is treated as missing. */
+const readText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/** A stored choice is kept only when it is one the app knows. */
+const readChoice = <T extends string>(value: unknown, labels: Record<T, unknown>): T | undefined => (
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(labels, value) ? value as T : undefined
+);
+
+const readTimestamp = (value: unknown) => (parseBurnedAt(value) ? value as string : undefined);
+
 const inferDifficulty = (seed: Partial<FireSeed>): FireDifficulty => {
-  if (seed.difficulty) return seed.difficulty;
+  const stored = readChoice(seed.difficulty, difficultyLabels);
+  if (stored) return stored;
   if (seed.priority === 'high') return 'heavy';
   if (seed.priority === 'low') return 'small';
   return 'normal';
 };
 
 const inferUrgency = (seed: Partial<FireSeed>): FireLevel => {
-  if (seed.urgency) return seed.urgency;
+  const stored = readChoice(seed.urgency, levelLabels);
+  if (stored) return stored;
   return seed.priority === 'high' ? 'high' : 'low';
 };
 
 const inferImportance = (seed: Partial<FireSeed>): FireLevel => {
-  if (seed.importance) return seed.importance;
+  const stored = readChoice(seed.importance, levelLabels);
+  if (stored) return stored;
   return seed.difficulty === 'heavy' || seed.difficulty === 'boss' || seed.priority !== 'low' ? 'high' : 'low';
 };
 
@@ -228,36 +249,58 @@ export const getNextFireRank = (ashPoints: number) => {
   };
 };
 
+/** True when normalizing would discard something that is stored on this record. */
+export const hasUnreadableValue = (seed: Partial<FireSeed>): boolean => {
+  const present = (value: unknown) => value !== undefined && value !== null;
+  const badText = [seed.id, seed.title, seed.body, seed.nextAction]
+    .some((value) => present(value) && typeof value !== 'string');
+  const badTime = [seed.createdAt, seed.updatedAt, seed.burnedAt]
+    .some((value) => present(value) && !parseBurnedAt(value));
+  const choices: [unknown, Record<string, unknown>][] = [
+    [seed.category, categoryLabels],
+    [seed.priority, priorityLabels],
+    [seed.stage, stageLabels],
+    [seed.difficulty, difficultyLabels],
+    [seed.urgency, levelLabels],
+    [seed.importance, levelLabels],
+    [seed.quadrant, quadrantLabels],
+  ];
+  const badChoice = choices.some(([value, labels]) => present(value) && !readChoice(value, labels));
+  const badPoints = present(seed.ashPoints) && !Number.isFinite(seed.ashPoints);
+  return badText || badTime || badChoice || badPoints;
+};
+
 export const normalizeSeed = (seed: Partial<FireSeed>, index: number, timestamp = nowIso()): FireSeed => {
-  const createdAt = seed.createdAt ?? timestamp;
+  const createdAt = readTimestamp(seed.createdAt) ?? timestamp;
   const difficulty = inferDifficulty(seed);
   const urgency = inferUrgency(seed);
   const importance = inferImportance({ ...seed, difficulty });
-  const quadrant = seed.quadrant ?? getQuadrant(urgency, importance);
-  const burned = seed.burned ?? seed.completed ?? false;
-  const stage = seed.stage ?? (burned ? 'flame' : 'spark');
+  const quadrant = readChoice(seed.quadrant, quadrantLabels) ?? getQuadrant(urgency, importance);
+  const burned = Boolean(seed.burned ?? seed.completed ?? false);
+  const stage = readChoice(seed.stage, stageLabels) ?? (burned ? 'flame' : 'spark');
 
   return {
-    id: seed.id ?? `imported-${index}-${timestamp}`,
-    title: seed.title?.trim() || '名前のないタスク',
-    body: seed.body?.trim() ?? '',
-    nextAction: seed.nextAction?.trim() ?? '',
-    category: seed.category ?? 'task',
-    priority: seed.priority ?? derivePriority(urgency, importance),
+    id: typeof seed.id === 'string' && seed.id ? seed.id : `imported-${index}-${timestamp}`,
+    title: readText(seed.title) || '名前のないタスク',
+    body: readText(seed.body),
+    nextAction: readText(seed.nextAction),
+    category: readChoice(seed.category, categoryLabels) ?? 'task',
+    priority: readChoice(seed.priority, priorityLabels) ?? derivePriority(urgency, importance),
     stage,
     difficulty,
     urgency,
     importance,
     quadrant,
-    ashPoints: seed.ashPoints ?? difficultyAshPoints[difficulty],
+    ashPoints: Number.isFinite(seed.ashPoints) ? seed.ashPoints as number : difficultyAshPoints[difficulty],
     burned,
-    burnedAt: seed.burnedAt,
+    burnedAt: readTimestamp(seed.burnedAt),
     // Only a burned task has a completion day, and only a well-formed one is kept.
     burnedLocalDate: burned && isValidLocalDateKey(seed.burnedLocalDate) ? seed.burnedLocalDate : undefined,
-    isBurning: seed.isBurning ?? false,
-    completed: seed.completed ?? burned,
+    // Burning is a transient animation state; no timer survives a restart.
+    isBurning: false,
+    completed: Boolean(seed.completed ?? burned),
     createdAt,
-    updatedAt: seed.updatedAt ?? createdAt,
+    updatedAt: readTimestamp(seed.updatedAt) ?? createdAt,
   };
 };
 

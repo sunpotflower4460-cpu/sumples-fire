@@ -74,6 +74,12 @@ export function FireDeleteModal({ seed, onConfirm, onCancel }: FireDeleteModalPr
   const shouldRestorePreviousFocusRef = useRef(true);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const isAshRecord = seed.burned;
+  // The parent passes a new function on each render. Reading it through a ref
+  // keeps an unrelated re-render from moving focus back to the cancel button.
+  const onCancelRef = useRef(onCancel);
+  useLayoutEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
 
   useLayoutEffect(() => {
     if (hasCapturedOriginRef.current) return;
@@ -89,7 +95,7 @@ export function FireDeleteModal({ seed, onConfirm, onCancel }: FireDeleteModalPr
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      onCancel();
+      onCancelRef.current();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -99,10 +105,13 @@ export function FireDeleteModal({ seed, onConfirm, onCancel }: FireDeleteModalPr
       window.setTimeout(() => {
         if (previousFocusRef.current?.isConnected) {
           previousFocusRef.current.focus({ preventScroll: true });
+        } else {
+          // The row it came from was removed elsewhere: use its neighbour.
+          focusAfterDelete(deleteOriginRef.current);
         }
       }, 0);
     };
-  }, [onCancel]);
+  }, []);
 
   const handleConfirm = () => {
     shouldRestorePreviousFocusRef.current = false;

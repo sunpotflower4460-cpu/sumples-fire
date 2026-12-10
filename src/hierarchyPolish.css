@@ -208,7 +208,7 @@ button.matrix-cell {
 }
 
 .compact-panel .cards-stack {
-  scroll-margin-top: 86px;
+  scroll-margin-top: calc(env(safe-area-inset-top) + 86px);
 }
 
 /* ── Progress becomes progressive disclosure ───────── */

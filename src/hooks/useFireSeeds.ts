@@ -3,9 +3,9 @@ import { backfillBurnedLocalDates, burnSeed, createStarterSeeds, derivePriority,
 import { getBurnSequenceDuration } from '../lib/fireAnimationConstants';
 import { createFireBurnUndoSnapshot, restoreFireSeedFromUndo } from '../lib/fireBurnUndo';
 import type { FireBurnUndoSnapshot } from '../lib/fireBurnUndo';
-import { loadStoredSeeds, saveStoredSeeds } from '../lib/fireSeedStorage';
+import { loadStoredSeeds, saveStoredSeeds, STORAGE_KEY } from '../lib/fireSeedStorage';
 import type { BurnSpectacle } from '../lib/fireBurnSpectacle';
-import { getEffectiveFireStreak, loadFireStreak, recordBurnForStreak, saveFireStreak } from '../lib/fireStreak';
+import { getEffectiveFireStreak, loadFireStreak, recordBurnForStreak, saveFireStreak, STREAK_STORAGE_KEY } from '../lib/fireStreak';
 import { playSparkSound, playSpectacleSequence } from '../lib/fireSoundEngine';
 import { isFireSoundEnabled } from '../lib/fireSoundSettings';
 import { getAppStorageDriver, onAppStorageWriteFailure } from '../lib/appStorage';
@@ -18,6 +18,8 @@ type BurnCompletion = {
   id: string;
   status: 'succeeded' | 'failed';
 };
+
+const CHANGED_ELSEWHERE = '別の画面で変更されたため、Fireを中止しました';
 
 const createId = () => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -55,6 +57,11 @@ export function useFireSeeds() {
   const [burningSpectacle, setBurningSpectacle] = useState<BurnSpectacle | null>(null);
   const [burnCompletion, setBurnCompletion] = useState<BurnCompletion | null>(null);
   const [undoBurnSnapshot, setUndoBurnSnapshot] = useState<FireBurnUndoSnapshot | null>(null);
+  // The ritual ends in a timer, which must see the list as it is by then.
+  const seedsRef = useRef(seeds);
+  seedsRef.current = seeds;
+  const streakRef = useRef(streakData);
+  streakRef.current = streakData;
 
   // Persist the one-time upgrade. A failed write is simply retried next launch.
   useEffect(() => {
@@ -132,6 +139,49 @@ export function useFireSeeds() {
         window.clearTimeout(calendarTimer);
       }
     };
+  }, []);
+
+  /** End the ritual without recording it; the task keeps its stored state. */
+  const failBurn = (id: string, message: string) => {
+    if (completionTimerRef.current !== null) {
+      window.clearTimeout(completionTimerRef.current);
+      completionTimerRef.current = null;
+    }
+    activeBurnIdRef.current = null;
+    setBurnCompletion({ id, status: 'failed' });
+    setBurningSpectacle(null);
+    setNotice(message);
+  };
+
+  // The web version can be open in two tabs. Each saves the whole list, so
+  // follow the other tab's writes instead of overwriting them with stale data.
+  // (The iOS app has a single view and never receives this event.)
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== STORAGE_KEY && event.key !== STREAK_STORAGE_KEY) return;
+      if (event.storageArea !== window.localStorage) return;
+
+      const burningId = activeBurnIdRef.current;
+      const stored = sortFireTasks(loadStoredSeeds(storageDriverRef.current));
+      const next = stored.map((seed) => (
+        seed.id === burningId && !seed.burned ? markSeedBurning(seed) : seed
+      ));
+      seedsRef.current = next;
+      streakRef.current = loadFireStreak();
+      setSeeds(next);
+      setStreakData(streakRef.current);
+      // An Undo captured before the change could roll the other tab back.
+      setUndoBurnSnapshot(null);
+
+      // Deleted or burned elsewhere: stop now. A ritual that vanished while its
+      // timer was still pending would keep every other Fire button locked.
+      if (burningId !== null && !next.some((seed) => seed.id === burningId && !seed.burned)) {
+        failBurn(burningId, CHANGED_ELSEWHERE);
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   // Native writes settle asynchronously. A failure there is rare but must not
@@ -251,21 +301,25 @@ export function useFireSeeds() {
 
     const completionDelay = getBurnSequenceDuration(reduceMotion);
     completionTimerRef.current = window.setTimeout(() => {
+      const latest = seedsRef.current;
+      const current = latest.find((seed) => seed.id === id);
+      if (!current || current.burned) {
+        failBurn(id, CHANGED_ELSEWHERE);
+        return;
+      }
       const completedSeeds = sortFireTasks(
-        burningSeeds.map((seed) => (seed.id === id ? burnSeed(seed) : seed)),
+        latest.map((seed) => (seed.id === id ? burnSeed(seed) : seed)),
       );
 
       if (!saveStoredSeeds(storageDriverRef.current, completedSeeds)) {
-        setSeeds(seeds);
-        setBurnCompletion({ id, status: 'failed' });
-        setBurningSpectacle(null);
-        activeBurnIdRef.current = null;
-        completionTimerRef.current = null;
-        setNotice('保存できなかったため、Fireを完了できませんでした。タスクは残しています');
+        setSeeds(latest.map((seed) => (seed.id === id ? target : seed)));
+        failBurn(id, '保存できなかったため、Fireを完了できませんでした。タスクは残しています');
         return;
       }
 
-      const newStreakData = recordBurnForStreak(streakData);
+      // Undo returns to the streak as it was right before this record.
+      undoSnapshot.streakBefore = streakRef.current;
+      const newStreakData = recordBurnForStreak(streakRef.current);
       setSeeds(completedSeeds);
       setStreakData(newStreakData);
       saveFireStreak(newStreakData);
@@ -306,8 +360,10 @@ export function useFireSeeds() {
     }
 
     setSeeds(restoredSeeds);
-    setStreakData(undoBurnSnapshot.streakBefore);
-    saveFireStreak(undoBurnSnapshot.streakBefore);
+    // The day may have changed since the Fire, so an old streak can have expired.
+    const restoredStreak = getEffectiveFireStreak(undoBurnSnapshot.streakBefore);
+    setStreakData(restoredStreak);
+    saveFireStreak(restoredStreak);
     clearUndoBurn();
     setNotice('Fireを取り消しました');
     return true;

@@ -25,6 +25,8 @@ export type NativeWriteFailureListener = (key: string) => void;
  * - First launch after this driver shipped: a key that exists only in
  *   localStorage is copied to native storage (migration). localStorage is
  *   never deleted, so a failed migration leaves the original data intact.
+ *   The driver still serves that value, so later writes keep one history and
+ *   the next launch migrates whatever the mirror holds.
  * - Writes update the cache, are queued to native storage in order, and are
  *   mirrored best-effort to localStorage as a secondary copy.
  */
@@ -46,7 +48,7 @@ export class NativePreferencesDriver implements StorageDriver {
     const driver = new NativePreferencesDriver(native, mirror);
 
     for (const key of keys) {
-      const nativeValue = await native.get(key);
+      const nativeValue = await readNative(native, key);
       if (nativeValue !== null) {
         driver.cache.set(key, nativeValue);
         continue;
@@ -55,9 +57,10 @@ export class NativePreferencesDriver implements StorageDriver {
       const legacyValue = readMirror(mirror, key);
       if (legacyValue === null) continue;
 
-      // Migrate before rendering: the value is only served from the cache once
-      // it is durable natively, and the localStorage original is left as-is.
-      await native.set(key, legacyValue);
+      // Migrate before rendering, leaving the localStorage original as-is.
+      // One failed copy must not send the whole session to another storage:
+      // the keys already migrated would then be edited in two places.
+      await native.set(key, legacyValue).catch(() => undefined);
       driver.cache.set(key, legacyValue);
     }
 
@@ -146,6 +149,19 @@ export class NativePreferencesDriver implements StorageDriver {
     };
   }
 }
+
+const READ_ATTEMPTS = 3;
+
+/** A transient bridge error should not demote the session to WebView storage. */
+const readNative = async (native: NativeKeyValueStore, key: string): Promise<string | null> => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await native.get(key);
+    } catch (error) {
+      if (attempt >= READ_ATTEMPTS) throw error;
+    }
+  }
+};
 
 const readMirror = (mirror: StorageDriver | undefined, key: string): string | null => {
   if (!mirror) return null;
