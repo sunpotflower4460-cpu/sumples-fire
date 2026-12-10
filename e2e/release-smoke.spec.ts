@@ -240,12 +240,18 @@ test('a task deleted in another tab ends the ritual and leaves Fire usable', asy
   const other = await context.newPage();
   await other.goto('/');
 
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Hold this tab's clock so the ritual cannot finish on its own, however slow
+  // the machine: only the deletion in the other tab may end it.
+  await page.clock.install();
+  await page.reload();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await fireButton(page, '消されるタスク').click();
+  await expect(page.locator('.burning-ritual')).toBeVisible();
   await other.getByRole('button', { name: '「消されるタスク」を削除' }).click();
   await other.getByRole('button', { name: '削除する' }).click();
 
   await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
+  await page.clock.resume();
   await fireButton(page, '残るタスク').click();
   await expect(page.locator('.burning-ritual')).toBeVisible();
   await expect(page.locator('.burning-ritual')).toBeHidden({ timeout: RITUAL_TIMEOUT });
