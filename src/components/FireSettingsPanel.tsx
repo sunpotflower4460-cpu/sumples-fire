@@ -88,6 +88,10 @@ export function FireSettingsPanel({ totalTasks }: FireSettingsPanelProps) {
             <strong>タスク内容を外部送信しません</strong>
             <p>{jp('入力したタスクを運営者のサーバーへ送信する機能はありません。')}</p>
           </div>
+          <div>
+            <strong>広告について</strong>
+            <p>{jp('iPhoneアプリの無料版では、画面下部にGoogle AdMobの広告を表示します。利用者を追跡する広告は使いません。Plusを購入すると表示されなくなります。')}</p>
+          </div>
         </div>
       </details>
 

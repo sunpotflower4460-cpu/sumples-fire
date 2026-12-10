@@ -19,6 +19,7 @@
     "check:bundle": "node scripts/check-release-bundle.mjs"
   },
   "dependencies": {
+    "@capacitor-community/admob": "8.5.1",
     "@capacitor/core": "^8.5.2",
     "@capacitor/ios": "^8.5.2",
     "@capacitor/preferences": "^8.0.1",

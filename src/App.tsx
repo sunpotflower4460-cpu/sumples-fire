@@ -10,6 +10,9 @@ import { FireSettingsPanel } from './components/FireSettingsPanel';
 import { FireStats } from './components/FireStats';
 import { ScreenLayer } from './components/ScreenLayer';
 import { PlusHost } from './plus/ui/PlusHost';
+import { usePlusState } from './plus/usePlus';
+import { bannerAds } from './ads/bannerAds';
+import { Capacitor } from '@capacitor/core';
 import { ScenePanel } from './plus/ui/ScenePanel';
 import { SHOW_ASH_RECORD_EVENT } from './plus/ui/MonthlyScreen';
 import { useFocusTrap } from './hooks/useFocusTrap';
@@ -511,6 +514,16 @@ export default function App() {
     // The card is on screen only from the render after the queue opened.
     if (reveal.opened) focusTaskButtonById(reveal.id);
   }, [filteredQueueTasks, queueVisibleCount]);
+
+  // Free version: one banner at the bottom, only while nothing covers the
+  // screen (never during the Fire ritual). Plus removes it.
+  const plusState = usePlusState();
+  const adsAllowed = Capacitor.isNativePlatform() && plusState.store.entitlement === 'notEntitled';
+  const screenIsClear = !isRecordOpen && pendingDeleteSeed === null && burningTask === null
+    && plusState.routeStack.length === 0;
+  useEffect(() => {
+    void bannerAds.sync(screenIsClear, adsAllowed);
+  }, [screenIsClear, adsAllowed]);
 
   useEffect(() => {
     const hasBlockingLayer = isRecordOpen || pendingDeleteSeed !== null || burningTask !== null;
