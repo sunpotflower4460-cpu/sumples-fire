@@ -84,6 +84,7 @@
 .task-tuning-summary-action {
   position: relative;
   flex: none;
+  white-space: nowrap;
   padding-right: 18px;
   color: #9b4527;
   font-size: 0.72rem;

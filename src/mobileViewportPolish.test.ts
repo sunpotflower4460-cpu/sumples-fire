@@ -20,7 +20,7 @@ describe('mobile capture viewport contracts', () => {
   });
 
   it('keeps final content above fixed navigation, FAB, and bottom safe areas', () => {
-    expect(css).toContain('padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 86px);');
+    expect(css).toContain('padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);');
     expect(css).toContain('padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px);');
     expect(css).toContain('@media (min-width: 760px)');
     expect(css).toContain('padding-bottom: 184px;');

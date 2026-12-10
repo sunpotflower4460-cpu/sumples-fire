@@ -48,8 +48,6 @@
 
 .sheet-backdrop[data-keyboard-viewport] > .record-sheet {
   padding-top: 8px;
-  /* A sticky footer stops at the padding edge: let it reach the keyboard. */
-  padding-bottom: 0;
 }
 
 .sheet-backdrop[data-keyboard-viewport] .sheet-drag-zone {
@@ -71,7 +69,6 @@
 }
 
 .sheet-backdrop[data-keyboard-viewport] .form-sticky-submit {
-  margin-bottom: 0;
   padding-top: 8px;
   padding-bottom: 8px;
 }
@@ -136,7 +133,7 @@ body {
 .app-screen {
   /* Clear the tab bar (70px, 12px or the safe area above the edge) and
      leave a small gap. */
-  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 86px);
+  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
 }
 
 /* The create button sits just above the tab bar on the right. */
@@ -165,6 +162,14 @@ body {
 
 .form-sticky-submit {
   bottom: 0;
+  /* A sticky footer stops at its scroll container's padding edge. With the
+     sheet's bottom padding it rode up over the last field (メモ・カテゴリ),
+     which then could not be scrolled clear of it. */
+  margin-bottom: 0;
+}
+
+.record-sheet {
+  padding-bottom: 0;
 }
 
 /* A keyboard can turn a portrait phone into a very short viewport. Compress

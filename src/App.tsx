@@ -433,7 +433,9 @@ export default function App() {
     [pendingTasks, focusSeed?.id],
   );
   const hasQueueTasks = queueTasks.length > 0;
-  const shouldShowFloatingAction = activeTab !== 'today' || hasPendingTasks;
+  // Only where tasks are listed: on 炭 and 設定 it forced a large empty band
+  // at the end of the page, and Today's hero has its own button when empty.
+  const shouldShowFloatingAction = activeTab === 'today' && hasPendingTasks;
   const streakState = getStreakState(streakData.currentStreak);
   const filteredQueueTasks = useMemo(
     () => (quadrantFilter ? queueTasks.filter((seed) => seed.quadrant === quadrantFilter) : queueTasks),
