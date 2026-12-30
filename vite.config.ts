@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     // Playwright owns e2e/; Vitest would otherwise try to run those specs.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // build/ holds Xcode's package checkouts, which ship their own test files.
+    exclude: [...configDefaults.exclude, 'e2e/**', 'build/**', 'ios/**', 'dist-e2e/**'],
   },
 }));

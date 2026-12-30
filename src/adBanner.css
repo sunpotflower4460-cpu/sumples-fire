@@ -1,0 +1,33 @@
+/*
+ * Fire Task — room for the free version's bottom banner.
+ *
+ * The banner is a native view pinned just above the home indicator. While it
+ * is on screen the fixed controls move up by its height (plus a small gap) and
+ * the page gains the same space at its end, so nothing is ever covered.
+ * `translate` is independent of `transform`, which these elements animate.
+ */
+html[data-ad-banner] .bottom-tabs,
+html[data-ad-banner] .floating-action,
+html[data-ad-banner] .toast.toast-action {
+  /* The tab bar normally floats max(12px, safe area) above the edge. Above
+     the banner it keeps a small, solid 6px gap. */
+  translate: 0 calc(-1 * (var(--ad-banner-height, 0px) + 6px - max(0px, 12px - env(safe-area-inset-bottom))));
+}
+
+html[data-ad-banner] .app-screen {
+  margin-bottom: calc(var(--ad-banner-height, 0px) + 6px - max(0px, 12px - env(safe-area-inset-bottom)));
+}
+
+/* Fill the strip behind and below the banner, so the page never shows
+   through around it. Fixed controls (z-index 30+) stay above. */
+html[data-ad-banner] body::after {
+  content: '';
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 25;
+  height: calc(env(safe-area-inset-bottom) + var(--ad-banner-height, 0px) + 6px);
+  background: var(--wc-canvas);
+  pointer-events: none;
+}

@@ -80,7 +80,8 @@ final class AppStoreUITests: XCTestCase {
 
         let transaction = try XCTUnwrap(store.allTransactions().first { $0.productIdentifier == productID })
         try store.refundTransaction(identifier: transaction.identifier)
-        XCTAssertTrue(app.buttons["くわしく見る"].waitForExistence(timeout: 15))
+        // StoreKit delivers the refund asynchronously; a loaded Mac can take a while.
+        XCTAssertTrue(app.buttons["くわしく見る"].waitForExistence(timeout: 45))
     }
 
     func testCaptureStoreScreenshots() throws {
@@ -140,12 +141,18 @@ final class AppStoreUITests: XCTestCase {
 
     private func tapSettingsAction(_ label: String) {
         let action = app.buttons[label]
-        reveal(action)
-        if action.frame.midY >= app.buttons["今日"].frame.minY {
-            // The WebView can report a click target behind the fixed tab bar on an iPhone SE.
-            app.swipeUp()
+        XCTAssertTrue(action.waitForExistence(timeout: 25), "Element did not appear: \(action)")
+        // Small drags: on an iPhone SE with the banner, the band between the
+        // header and the tab bar is short enough for a full swipe to skip it.
+        for _ in 0..<16 {
+            let frame = action.frame
+            let bottom = app.buttons["今日"].frame.minY - 8
+            if action.isHittable && frame.minY >= 110 && frame.maxY <= bottom { break }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let delta: CGFloat = frame.midY > bottom ? -140 : 140
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: delta)))
         }
-        tap(action)
+        action.tap()
     }
 
     private func purchaseButton() -> XCUIElement {

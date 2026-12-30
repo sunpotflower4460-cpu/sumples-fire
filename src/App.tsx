@@ -10,6 +10,9 @@ import { FireSettingsPanel } from './components/FireSettingsPanel';
 import { FireStats } from './components/FireStats';
 import { ScreenLayer } from './components/ScreenLayer';
 import { PlusHost } from './plus/ui/PlusHost';
+import { usePlusState } from './plus/usePlus';
+import { bannerAds } from './ads/bannerAds';
+import { Capacitor } from '@capacitor/core';
 import { ScenePanel } from './plus/ui/ScenePanel';
 import { SHOW_ASH_RECORD_EVENT } from './plus/ui/MonthlyScreen';
 import { useFocusTrap } from './hooks/useFocusTrap';
@@ -179,6 +182,12 @@ export default function App() {
       if (keyboardVisible) {
         backdrop.style.setProperty('--record-viewport-top', `${Math.max(0, viewport.offsetTop)}px`);
         backdrop.style.setProperty('--record-viewport-height', `${height}px`);
+        // The sheet just got shorter: bring the field being typed in back
+        // above the docked save button (scroll-margin keeps it clear).
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && backdrop.contains(active)) {
+          window.requestAnimationFrame(() => active.scrollIntoView({ block: 'nearest' }));
+        }
       }
     };
 
@@ -424,7 +433,9 @@ export default function App() {
     [pendingTasks, focusSeed?.id],
   );
   const hasQueueTasks = queueTasks.length > 0;
-  const shouldShowFloatingAction = activeTab !== 'today' || hasPendingTasks;
+  // Only where tasks are listed: on 炭 and 設定 it forced a large empty band
+  // at the end of the page, and Today's hero has its own button when empty.
+  const shouldShowFloatingAction = activeTab === 'today' && hasPendingTasks;
   const streakState = getStreakState(streakData.currentStreak);
   const filteredQueueTasks = useMemo(
     () => (quadrantFilter ? queueTasks.filter((seed) => seed.quadrant === quadrantFilter) : queueTasks),
@@ -511,6 +522,16 @@ export default function App() {
     // The card is on screen only from the render after the queue opened.
     if (reveal.opened) focusTaskButtonById(reveal.id);
   }, [filteredQueueTasks, queueVisibleCount]);
+
+  // Free version: one banner at the bottom, only while nothing covers the
+  // screen (never during the Fire ritual). Plus removes it.
+  const plusState = usePlusState();
+  const adsAllowed = Capacitor.isNativePlatform() && plusState.store.entitlement === 'notEntitled';
+  const screenIsClear = !isRecordOpen && pendingDeleteSeed === null && burningTask === null
+    && plusState.routeStack.length === 0;
+  useEffect(() => {
+    void bannerAds.sync(screenIsClear, adsAllowed);
+  }, [screenIsClear, adsAllowed]);
 
   useEffect(() => {
     const hasBlockingLayer = isRecordOpen || pendingDeleteSeed !== null || burningTask !== null;
@@ -599,7 +620,7 @@ export default function App() {
   }, [isRecordOpen]);
 
   return (
-    <main ref={appShellRef} className={`mobile-app-shell fire-mode streak-${streakState}`}>
+    <main ref={appShellRef} className={`mobile-app-shell fire-mode streak-${streakState}${shouldShowFloatingAction ? ' has-floating-action' : ''}`}>
       <div className="ambient-embers" aria-hidden="true">
         <i /><i /><i /><i /><i /><i /><i /><i />
         <i /><i /><i /><i />

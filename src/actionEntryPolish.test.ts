@@ -8,7 +8,7 @@ describe('single task-creation entry contracts', () => {
   const mainSource = readFileSync(resolve(__dirname, 'main.tsx'), 'utf-8');
 
   it('uses contextual Today creation entries instead of simultaneous duplicate buttons', () => {
-    expect(appSource).toContain("const shouldShowFloatingAction = activeTab !== 'today' || hasPendingTasks;");
+    expect(appSource).toContain("const shouldShowFloatingAction = activeTab === 'today' && hasPendingTasks;");
     expect(appSource).toContain('{shouldShowFloatingAction ? (');
     expect(appSource).toContain('最初のタスクを書く');
     expect(appSource).toContain('次の薪をくべる');

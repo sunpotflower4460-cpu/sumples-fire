@@ -49,6 +49,12 @@ for (const needle of REQUIRED) {
   }
 }
 
+// Not a failure: development builds use Google's sample units on purpose.
+// It must be replaced before an App Store submission (docs/APP_STORE_SUBMISSION.md).
+if (contents.some(({ text }) => text.includes('ca-app-pub-3940256099942544'))) {
+  console.warn('check-release-bundle: WARNING — Google test ad unit in the bundle. Set the real AdMob IDs before submitting.');
+}
+
 if (problems.length > 0) {
   console.error('check-release-bundle: FAILED');
   for (const problem of problems) console.error(`  - ${problem}`);
