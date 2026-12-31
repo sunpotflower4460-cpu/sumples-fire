@@ -57,7 +57,6 @@ final class AppStoreUITests: XCTestCase {
     }
 
     func testLocalStoreKitPurchaseRestoreAndRefund() throws {
-        app.launchArguments.append("-FireTaskLegacyStoreTest")
         let store = try makeTestStore()
         defer {
             store.clearTransactions()

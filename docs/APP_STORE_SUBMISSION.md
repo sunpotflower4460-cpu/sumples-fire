@@ -4,15 +4,7 @@ Fire Task Plus を含む iPhone 版の提出情報です。前回の作業記録
 
 更新日 2026年12月31日
 
-> **ビルド 4 は提出保留です。** 無料版にバナーを表示し、Plus は広告なしの自動更新サブスクリプションに変更する方針です。以下の買い切り版の説明、商品、審査画像は旧資料です。購読プランと新しい商品 ID の登録、実装、検証が終わるまで提出に使わないでください。旧商品の購入者がいた場合は利用権の復元を維持します。
-
-## 新しい料金体系への移行
-
-- 無料版では iOS の画面下部にバナーを 1 枠表示します。アプリ内のタスク追加、Fire、炭の記録は引き続き無料です。
-- Plus の有効期間中はバナーを出しません。月別・年間のふりかえりは、端末内の新しい完了記録に合わせて更新します。契約が終了してもタスクや記録を削除しません。
-- 旧商品は復元専用です。新規契約には専用の商品 ID を使います。料金と期間の確定後に [App Store Connect で自動更新サブスクリプションを設定](https://developer.apple.com/help/app-store-connect/manage-subscriptions/offer-auto-renewable-subscriptions/) します。既存の買い切りを自動継続課金に移すことはありません。
-- 登録画面には期間、ストアから取得した請求総額、提供内容、自動更新の条件、[利用規約](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)、[プライバシーポリシー](https://sumples-fire.vercel.app/privacy.html) を表示します。設定に契約管理と購入の復元を用意します。[Apple の登録画面要件](https://developer.apple.com/app-store/subscriptions/) と [審査ガイドライン 3.1.2](https://developer.apple.com/app-store/review/guidelines/#subscriptions) に沿って確認します。
-- 提出時は新しい商品で取得した画像と申請文を使います。アーカイブの販売形態の検査と実機 Sandbox での更新・解約・満了・返金テストが終わるまで配布しません。
+> **ビルド 4 は未提出です。** iPhone の無料版には広告を表示します。Fire Task Plus は日本向け 800 円の買い切りで、購入後と復元後は広告が消えます。本番の広告 ID と app-ads.txt は設定済みです。提出前に実機での購入と同意画面、配布署名、Apple 側の登録内容を確認します。
 
 ## アプリ情報
 
@@ -198,7 +190,7 @@ Google Mobile Ads の申告を下表にまとめました。クラッシュデ�
 
 ## App Store Connect で確認する項目
 
-1. AdMob にアプリを登録し、本番のアプリ ID と広告ユニット ID、app-ads.txt を設定する。iOS を再同期し、Archive に対して `npm run check:app-store -- <path.xcarchive>` を実行する。
+1. AdMob の地域別同意設定を確認する。登録済みの広告 ID と公開した app-ads.txt を照合し、最終 Archive に対して `npm run check:app-store -- <path.xcarchive>` を実行する。公開後は AdMob でアプリをストアにリンクして審査結果を確認する。
 2. App Privacy の回答を広告ありの内容に変更して公開する。年齢制限の「広告」を「はい」にする。Plus の商品説明に「広告なし」を足す。
 3. 権利者名、コンテンツ配信権、Apple 審査担当者向けの連絡先を入力する。公開用の問い合わせ先と各 URL、日本語の説明、プロモーションテキスト、審査メモを更新する。
 4. 掲載用 iPhone 画像と Fire Task Plus の商品審査用画像を添付する。

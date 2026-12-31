@@ -31,25 +31,26 @@ def check_ads(info, public):
     return problems
 
 
-def check_subscriptions(app, public):
-    """A legacy lifetime receipt may be restored, but cannot be the new offer."""
+def check_lifetime_purchase(app, public):
+    """Check the local QA product against the compiled JavaScript and native bridge."""
     fixture = json.loads((ROOT / "ios/App/Configuration.storekit").read_text())
-    plans = [item for group in fixture.get("subscriptionGroups", []) for item in group["subscriptions"]]
-    if not plans:
-        return ["Plus still uses a one-time purchase. Configure and test auto-renewable subscriptions before distribution"]
+    sku = BUNDLE + ".plus"
+    products = fixture.get("products", [])
     problems = []
+    if (len(products) != 1 or products[0].get("productID") != sku
+            or products[0].get("type") != "NonConsumable" or products[0].get("displayPrice") != "800"
+            or fixture.get("subscriptionGroups") or fixture.get("nonRenewingSubscriptions")):
+        problems.append("Expected a single non-consumable ¥800 Fire Task Plus product in the QA configuration")
     js = "\n".join(file.read_text() for file in (public / "assets").glob("*.js"))
     binary = (app / "App").read_bytes()
-    for plan in plans:
-        sku = plan["productID"]
-        if (plan["type"] != "RecurringSubscription" or not plan.get("recurringSubscriptionPeriod")
-                or not sku.startswith(BUNDLE + ".plus.") or sku not in js or sku.encode() not in binary):
-            problems.append(f"Verify StoreKit subscription ID, period and compiled product: {sku}")
-    for required in ("自動更新", "利用規約", "/privacy.html", "apps.apple.com/account/subscriptions"):
-        if required not in js:
-            problems.append(f"Missing subscription disclosure or link: {required}")
-    if "月額料金はかかりません" in js or "一度の購入で使える" in js:
-        problems.append("Remove legacy one-time purchase claims from the subscription offer")
+    if sku not in js or sku.encode() not in binary:
+        problems.append("The compiled native bridge and JavaScript must both reference the Plus product")
+    if b"-FireTaskLegacyStoreTest" in binary:
+        problems.append("The previous restore-only StoreKit build cannot sell Plus. Rebuild the archive")
+    support = (public / "support.html").read_text()
+    if ("月額料金はかかりません" not in js or "Plus は買い切り" not in support
+            or "account/subscriptions" in js or "account/subscriptions" in support):
+        problems.append("Verify the one-time purchase description in the app and support page")
     return problems
 
 
@@ -80,7 +81,7 @@ def inspect_archive(archive):
     public = app / "public"
     info = plistlib.loads((app / "Info.plist").read_bytes())
     problems = check_ads(info, public)
-    problems.extend(check_subscriptions(app, public))
+    problems.extend(check_lifetime_purchase(app, public))
     source = plistlib.loads((ROOT / "ios/App/App/Info.plist").read_bytes())
     for key in ("GADApplicationIdentifier", "FireTaskBannerUnitID", "SKAdNetworkItems"):
         if info.get(key) != source.get(key):

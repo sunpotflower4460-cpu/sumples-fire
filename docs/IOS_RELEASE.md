@@ -5,7 +5,7 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 
 更新日 2026年12月31日（Xcode 26.2 / iOS 26.2 SDK）
 
-ビルド 1.1 (4) は買い切り版のため提出を保留します。無料版は広告付き、Plus は広告なしの自動更新サブスクリプションに変更します。[App Store 提出情報](APP_STORE_SUBMISSION.md) には旧版の記録が含まれます。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
+現行の提出候補は Fire Task Plus と無料版の広告を含む 1.1 (4) です。掲載文と審査メモは [App Store 提出情報](APP_STORE_SUBMISSION.md) にあります。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
 
 [Apple の SDK 要件](https://developer.apple.com/support/upcoming-requirements/)
 
@@ -13,8 +13,8 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 
 2026年12月31日、ビルド 4
 
-- lint、型検査、Web 本番ビルド、iOS バンドル検査、単体テスト 468 件、WebKit E2E 56 件を通過しました。npm の依存関係の監査結果は 0 件です。
-- 公開サイトのプライバシーポリシー、サポート、ライセンス表示を配布用ファイルと照合しました。[GitHub Actions のビルドとテスト履歴](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/workflows/ci.yml?query=branch%3Amain)
+- lint、型検査、Web 本番ビルド、iOS バンドル検査、単体テスト 473 件、WebKit E2E 56 件を通過しました。npm の依存関係の監査結果は 0 件です。
+- 公開サイトのプライバシーポリシー、サポート、ライセンス表示、app-ads.txt を配布用ファイルと照合しました。[GitHub Actions のビルドとテスト履歴](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/workflows/ci.yml?query=branch%3Amain)
 - iOS 26.2 の iPhone 17 Pro Max シミュレータで AppStoreQA の 3 件が成功し、失敗・スキップは 0 件でした。実際の Release 画面の撮影、タスクの再起動後の保存と Fire の取り消し、ローカル StoreKit での購入・再起動・復元・返金を確認しました。
 - iPhone 17 Pro で撮影テスト 1 件、iPhone SE（第3世代）でタスクと StoreKit の 2 件も成功しました。いずれも iOS 26.2 のシミュレータです。
 - iOS 26.4 の iPhone 17 ではタスクの保存、再起動、Fire と取り消しが成功しました。ローカル購入は StoreKit Test の設定エラーで未検証です。[検証環境と購入前のチェック](plus/STOREKIT_TESTING.md#1-ローカル-storekit-テスト)を確認してください。
@@ -22,7 +22,7 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 - iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。Linux 版の WebKit で検出した文字幅の違いにも対応し、320、375、402、440 px の各幅でラベル・件数と「＋」の間に 4 px 以上の余白があるかテストします。
 - [Google の導入手順](https://developers.google.com/admob/ios/quick-start) に掲載された SKAdNetwork の 50 件を Info.plist と照合しました。サポート画面のメールリンクと広告報告リンクを WebKit で確認しました。
 - 実機用 Release を Fire Task 専用の開発プロファイルで Archive し、arm64、署名、6 件の Privacy Manifest、StoreKit の本番用ブリッジ、テスト商品と模擬購入コードの除外を確認しました。自動選択でワイルドカードの開発プロファイルが選ばれる場合があるため、提出前検査で照合しています。
-- AdMob の本番アプリ ID、下部バナー 1 枠、app-ads.txt を設定しました。起動・復帰・再接続時の確認中、判定不能時、購入・復元処理中は広告を出しません。提出前検査では買い切りだけが設定されたビルドを止めます。
+- AdMob の本番アプリ ID、下部バナー 1 枠、app-ads.txt を設定しました。起動・復帰・再接続時の確認中、判定不能時、購入・復元処理中は広告を出しません。提出前検査では、Plus の非消耗型商品 ID、買い切りの説明、広告の本番設定を照合します。
 - 開発署名での検証まで完了しました。配布用に書き出すには、Apple の再認証と配布用の証明書・プロファイルが必要です。このビルドの実機、Apple Sandbox、Organizer の Validate App、App Store Connect の登録内容は未確認です。
 
 ### 過去の検証記録

@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PLUS_PRODUCT_ID } from './plusConstants';
 
-describe('native refund handling', () => {
+describe('native one-time purchase and refund handling', () => {
   const swift = readFileSync(resolve(__dirname, '../../ios/App/App/PlusStorePlugin.swift'), 'utf-8');
 
-  it('does not offer an old lifetime SKU on device, even through a direct purchase call', () => {
+  it('only offers the configured non-consumable, including for direct purchases', () => {
     expect(swift.match(/Self\.canOffer\(product\)/g)).toHaveLength(2);
-    expect(swift).toContain('return product.type == .autoRenewable');
-    expect(swift.replace(/#if targetEnvironment\(simulator\)[\s\S]*?#endif/g, '')).not.toContain('.nonConsumable');
+    expect(swift).toContain(`static let defaultProductId = "${PLUS_PRODUCT_ID}"`);
+    expect(swift).toContain('product.id == defaultProductId && product.type == .nonConsumable');
+    expect(swift).not.toContain('.autoRenewable');
+    expect(swift).not.toContain('targetEnvironment(simulator)');
+  });
+
+  it('tests the same single ¥800 product without subscriptions', () => {
+    const fixture = JSON.parse(readFileSync(resolve(__dirname, '../../ios/App/Configuration.storekit'), 'utf-8'));
+    expect(fixture.products).toMatchObject([
+      { productID: PLUS_PRODUCT_ID, type: 'NonConsumable', displayPrice: '800' },
+    ]);
+    expect(fixture.subscriptionGroups).toEqual([]);
+    expect(fixture.nonRenewingSubscriptions).toEqual([]);
   });
 
   it('keeps Plus after a refund only for a different valid transaction', () => {

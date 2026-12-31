@@ -12,7 +12,7 @@ Fire Task は、先延ばししていること、面倒なこと、やりたく�
 
 ## Fire Task Plus v1.1
 
-iPhone の無料版は広告付き、Plus は広告なしの自動更新サブスクリプションとして準備中です。Plus では、22種類の炎を固定・お気に入り・全種類シャッフルで使えます。9種類の焚き火の景色と6種類の環境音を調整でき、炎・景色・音量をまとめて切り替える焚き火セットも使えます。ふりかえりは月別カレンダー、日別一覧、年間表示で確認できます。資料は [docs/plus/README.md](docs/plus/README.md) にあります。
+iPhone の無料版では広告を表示します。Fire Task Plus は日本向けに 800 円の買い切りで、購入後は広告が消えます。Plus では、22種類の炎を固定・お気に入り・全種類シャッフルで使えます。9種類の焚き火の景色と6種類の環境音を調整でき、炎・景色・音量をまとめて切り替える焚き火セットも使えます。ふりかえりは月別カレンダー、日別一覧、年間表示で確認できます。資料は [docs/plus/README.md](docs/plus/README.md) にあります。
 
 「設定」のFire Task Plus欄と購入ボタンのすぐ上にある「紹介ページを見る」から、2種類の炎を並べて比較したり、操作動画を見たりできます。紹介はアプリに同梱され、購入前からオフラインで開けます。同じページのWeb版は `npm run build:guide` で `build/plus-guide` に出力します。
 
@@ -154,7 +154,7 @@ GitHub Actions CI でも同じチェックを実行します。
 
 ## iOS アプリ
 
-Fire Task 1.1 (4) の提出準備状況と未確認の項目は [iOS リリース手順](docs/IOS_RELEASE.md) にまとめています。既存の Bundle ID は `com.sunpotflower.sumplesfire` です。登録済みの買い切り商品は既存利用権の復元用です。新しい購読商品の用意が済むまで配布しません。
+Fire Task 1.1 (4) の提出準備状況と未確認の項目は [iOS リリース手順](docs/IOS_RELEASE.md) にまとめています。既存の Bundle ID は `com.sunpotflower.sumplesfire` です。App Store Connect では登録済みのアプリと非消耗型商品を照合してください。
 
 ```bash
 npm run ios:sync   # iOS 用ビルド（vite --mode capacitor）+ cap sync
@@ -190,7 +190,7 @@ npm run check:app-store -- /path/to/FireTask.xcarchive  # 実機向け Archive �
 
 タスクと設定は端末内に保存します。アプリへのアカウント登録は不要です。iPhone 版のタスク管理と炭の記録はオフラインで使えます。
 
-Fire Task Plus の価格取得、購入、復元は Apple の StoreKit が処理します。iPhone の無料版は Google AdMob のバナー広告に対応しています。タスクや記録を広告 SDK に渡しません。広告の同意管理と外部送信については [プライバシーポリシー](public/privacy.html) に記載しています。開発時はテスト広告に限定し、配布前には本番 ID と公開サイトの app-ads.txt を照合してください。
+Fire Task Plus の価格取得、買い切り購入、復元は Apple の StoreKit が処理します。iPhone の無料版は Google AdMob のバナー広告に対応しています。タスクや記録を広告 SDK に渡しません。広告の同意管理と外部送信については [プライバシーポリシー](public/privacy.html) に記載しています。開発時はテスト広告に限定し、配布前には本番 ID と公開サイトの app-ads.txt を照合してください。
 
 ## Phase
 

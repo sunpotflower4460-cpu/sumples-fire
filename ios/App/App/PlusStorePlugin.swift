@@ -31,20 +31,17 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var updatesTask: Task<Void, Never>?
 
-    private func productId(for call: CAPPluginCall) -> String {
-        call.getString("productId") ?? PlusStorePlugin.defaultProductId
+    private func productId(for call: CAPPluginCall) -> String? {
+        let id = call.getString("productId") ?? Self.defaultProductId
+        guard id == Self.defaultProductId else {
+            call.reject("Unknown Plus product")
+            return nil
+        }
+        return id
     }
 
-    /// The old lifetime ID is restore-only on device. Never sell an old
-    /// product as a subscription, even if StoreKit still returns its price.
     private static func canOffer(_ product: Product) -> Bool {
-        guard product.id == defaultProductId else { return false }
-#if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-FireTaskLegacyStoreTest") {
-            return product.type == .nonConsumable
-        }
-#endif
-        return product.type == .autoRenewable
+        product.id == defaultProductId && product.type == .nonConsumable
     }
 
     // MARK: - Lifecycle
@@ -68,8 +65,8 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
     private func handle(update result: VerificationResult<Transaction>) async {
         switch result {
         case .verified(let transaction):
-            guard transaction.productID == PlusStorePlugin.defaultProductId else {
-                await transaction.finish()
+            guard transaction.productID == PlusStorePlugin.defaultProductId,
+                  transaction.productType == .nonConsumable else {
                 return
             }
             var state = transaction.revocationDate == nil ? "granted" : "revoked"
@@ -100,7 +97,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - Product
 
     @objc func getProduct(_ call: CAPPluginCall) {
-        let id = productId(for: call)
+        guard let id = productId(for: call) else { return }
         Task {
             let canPay = SKPaymentQueue.canMakePayments()
             do {
@@ -129,7 +126,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
         for await result in Transaction.currentEntitlements {
             switch result {
             case .verified(let transaction):
-                if transaction.productID == id && transaction.revocationDate == nil {
+                if transaction.productID == id && transaction.productType == .nonConsumable && transaction.revocationDate == nil {
                     return "entitled"
                 }
             case .unverified(let transaction, _):
@@ -147,6 +144,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
         for await result in Transaction.currentEntitlements {
             if case .verified(let other) = result,
                other.productID == revoked.productID,
+               other.productType == .nonConsumable,
                other.id != revoked.id,
                other.revocationDate == nil {
                 return true
@@ -156,7 +154,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func getEntitlement(_ call: CAPPluginCall) {
-        let id = productId(for: call)
+        guard let id = productId(for: call) else { return }
         Task {
             call.resolve(["state": await PlusStorePlugin.entitlementState(for: id)])
         }
@@ -165,7 +163,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - Purchase
 
     @objc func purchase(_ call: CAPPluginCall) {
-        let id = productId(for: call)
+        guard let id = productId(for: call) else { return }
         Task {
             guard SKPaymentQueue.canMakePayments() else {
                 call.resolve(["outcome": "restricted"])
@@ -184,7 +182,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 case .success(let verification):
                     switch verification {
                     case .verified(let transaction):
-                        if transaction.revocationDate != nil {
+                        if transaction.productID != id || transaction.productType != .nonConsumable || transaction.revocationDate != nil {
                             call.resolve(["outcome": "failed"])
                         } else {
                             // Hand the entitlement to the app first, then finish the transaction.
@@ -221,7 +219,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// AppStore.sync() can ask them to sign in, so it must not run on launch.
     /// This restores the Plus entitlement only — never any task data.
     @objc func restore(_ call: CAPPluginCall) {
-        let id = productId(for: call)
+        guard let id = productId(for: call) else { return }
         Task {
             do {
                 try await AppStore.sync()
