@@ -17,6 +17,7 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 - 公開サイトのプライバシーポリシー、サポート、ライセンス表示を配布用ファイルと照合しました。[GitHub Actions のビルドとテスト履歴](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/workflows/ci.yml?query=branch%3Amain)
 - iOS 26.2 の iPhone 17 Pro Max シミュレータで AppStoreQA の 3 件が成功し、失敗・スキップは 0 件でした。実際の Release 画面の撮影、タスクの再起動後の保存と Fire の取り消し、ローカル StoreKit での購入・再起動・復元・返金を確認しました。
 - iPhone 17 Pro で撮影テスト 1 件、iPhone SE（第3世代）でタスクと StoreKit の 2 件も成功しました。いずれも iOS 26.2 のシミュレータです。
+- iOS 26.4 の iPhone 17 ではタスクの保存、再起動、Fire と取り消しが成功しました。ローカル購入は StoreKit Test の設定エラーで未検証です。[検証環境と購入前のチェック](plus/STOREKIT_TESTING.md#1-ローカル-storekit-テスト)を確認してください。
 - バナーの遅延読み込み、入力時の非表示、広告の同意確認、Plus の購入時に残ったバナーの除去をテストしました。本番向け同意画面はテスト用の応答で検証しています。
 - iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。Linux 版の WebKit で検出した文字幅の違いにも対応し、320、375、402、440 px の各幅でラベル・件数と「＋」の間に 4 px 以上の余白があるかテストします。
 - [Google の導入手順](https://developers.google.com/admob/ios/quick-start) に掲載された SKAdNetwork の 50 件を Info.plist と照合しました。サポート画面のメールリンクと広告報告リンクを WebKit で確認しました。
@@ -173,7 +174,7 @@ Simulator での実証（Release ビルド）:
 ```bash
 npm ci
 npm run ios:sync
-# simulator_id には新規の QA シミュレータの UDID を指定
+# Xcode 26.2 では新規の iOS 26.2 QA シミュレータの UDID を指定
 xcodebuild -project ios/App/App.xcodeproj -scheme AppStoreQA \
   -destination "platform=iOS Simulator,id=$simulator_id" \
   -derivedDataPath build/app-store/DerivedData -parallel-testing-enabled NO \

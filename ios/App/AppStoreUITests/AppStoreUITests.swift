@@ -62,10 +62,21 @@ final class AppStoreUITests: XCTestCase {
             store.clearTransactions()
             store.resetToDefaultState()
         }
+        guard store.disableDialogs, store.storefront == "JPN" else {
+            XCTFail("The simulator did not apply the StoreKit test settings. Use a dedicated iOS 26.2 simulator.")
+            return
+        }
         launchApp()
         openPurchase()
         let buy = purchaseButton()
         reveal(buy)
+        // Some simulator runtimes ignore Configuration.storekit and show a
+        // different storefront. Never tap through an unexpected purchase UI.
+        let label = buy.label
+        guard ["¥800でPlusを購入", "￥800でPlusを購入"].contains(label) else {
+            XCTFail("Expected the ¥800 StoreKit fixture, got \(label). Stopped before purchase. Check AppStoreQA and the simulator runtime.")
+            return
+        }
         attachScreenshot("iap-review")
         buy.tap()
         XCTAssertTrue(text(containing: "Plusをご購入いただき").waitForExistence(timeout: 15))
@@ -176,6 +187,7 @@ final class AppStoreUITests: XCTestCase {
         let configuration = try XCTUnwrap(bundle.url(forResource: "Configuration", withExtension: "storekit"))
         let store = try SKTestSession(contentsOf: configuration)
         store.resetToDefaultState()
+        store.storefront = "JPN"
         store.clearTransactions()
         store.disableDialogs = true
         return store

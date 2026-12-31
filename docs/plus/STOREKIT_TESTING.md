@@ -6,6 +6,10 @@
 
 [ネイティブ確認のコマンド](../IOS_RELEASE.md#8-ネイティブ確認と撮影)で `AppStoreQA` スキームを専用の iPhone シミュレータに対して実行します。`testLocalStoreKitPurchaseRestoreAndRefund` は Release の WebView からネイティブの StoreKit 2 ブリッジを通って、商品の表示価格、購入、再起動後の利用権、購入の復元、返金を確認します。
 
+Xcode 26.2 のコマンドラインでは iOS 26.2 のシミュレータで成功しました。iOS 26.4 では `SKTestSession` が `SKInternalErrorDomain Code=3` を返し、日本のテスト用価格の代わりに別の価格が表示されました。[Apple 開発者フォーラムの類似報告](https://developer.apple.com/forums/thread/826971)も参照してください。
+
+自動テストではダイアログの無効化、日本のストア、テスト商品価格の 800 円を確認できなければ購入前に失敗とします。サインイン画面が出たら入力せずに中止し、検証済みの環境でやり直してください。この価格チェックは UI テスト専用です。配布アプリは各ストアの表示価格を使います。
+
 Xcode の Run で操作する場合も `AppStoreQA` を選びます。スキームの Run に `Configuration.storekit` を設定してあります。StoreKit Transaction Manager で承認待ち、返金、エラーをシミュレートできます。配布用の `App` スキームは通常の StoreKit を使います。
 
 ## 2. Sandbox（実機）
