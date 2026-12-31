@@ -35,6 +35,13 @@ def inspect_archive(archive):
     public = app / "public"
     info = plistlib.loads((app / "Info.plist").read_bytes())
     problems = check_ads(info, public)
+    source = plistlib.loads((ROOT / "ios/App/App/Info.plist").read_bytes())
+    for key in ("GADApplicationIdentifier", "FireTaskBannerUnitID", "SKAdNetworkItems"):
+        if info.get(key) != source.get(key):
+            problems.append(f"Stale {key}. Archive the current iOS target again")
+    networks = [item["SKAdNetworkIdentifier"] for item in info.get("SKAdNetworkItems", [])]
+    if "cstr6suwn9.skadnetwork" not in networks or len(set(networks)) != len(networks):
+        problems.append("Missing Google SKAdNetwork ID or duplicate entries")
     print(f"{info['CFBundleIdentifier']} {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) "
           f"{info['DTSDKName']}", flush=True)
     if info["CFBundleIdentifier"] != BUNDLE or info["UIDeviceFamily"] != [1]:
@@ -53,7 +60,9 @@ def inspect_archive(archive):
     for path in app.rglob("*"):
         if path.suffix in {".storekit", ".xctest", ".map"} or path.name in {"wrangler.json", ".assetsignore"}:
             problems.append(f"Unexpected development file: {path.relative_to(app)}")
-    for name in ("privacy.html", "support.html", "third-party-notices.txt"):
+    for name in ("privacy.html", "support.html", "third-party-notices.txt", "app-ads.txt"):
+        if name == "app-ads.txt" and not (public / name).is_file():
+            continue  # check_ads already reported the missing seller file.
         if (public / name).read_bytes() != (ROOT / "public" / name).read_bytes():
             problems.append(f"Stale {name}. Run npm run ios:sync and archive again")
     for name in ("", "Frameworks/Capacitor.framework", "Frameworks/Cordova.framework",

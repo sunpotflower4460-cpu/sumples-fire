@@ -51,5 +51,13 @@ xcrun simctl ui "$DEVICE" appearance light
 xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState discharging --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi
 
-xcrun simctl launch "$DEVICE" "$BUNDLE_ID"
+# SpringBoard may report boot completion before it can launch a freshly
+# installed app. Use the same ad-free simulator mode as the capture test.
+for attempt in 1 2 3 4 5; do
+  if xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -FireTaskScreenshots; then
+    break
+  fi
+  if [[ "$attempt" = 5 ]]; then exit 1; fi
+  sleep 2
+done
 echo "Ready for the AppStoreQA screenshot test on $DEVICE."

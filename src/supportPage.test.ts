@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 describe('support page contact guidance', () => {
   const supportHtml = readFileSync(resolve(__dirname, '../public/support.html'), 'utf-8');
 
+  it('offers an email contact without a GitHub account and shows the recipient', () => {
+    expect(supportHtml).toContain('href="mailto:forestinfarm@outlook.jp">forestinfarm@outlook.jp</a>');
+  });
+
   it('links to the public support channel and explains that posts are public', () => {
     expect(supportHtml).toContain('https://github.com/sunpotflower4460-cpu/sumples-fire/issues');
     expect(supportHtml).toContain('投稿は公開される');

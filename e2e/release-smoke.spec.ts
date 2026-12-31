@@ -27,6 +27,21 @@ test('first launch lets the user choose to start from template tasks', async ({ 
   expect(await readTotalAsh(page)).toBe(0);
 });
 
+test('priority counts stay clear of the floating add button at any scroll position', async ({ page }) => {
+  await page.getByRole('button', { name: '例のタスクを入れて試す' }).click();
+  const counts = page.locator('.matrix-cell > strong');
+  await expect(counts).toHaveCount(4);
+  for (const width of [320, 375, 402, 440]) {
+    await page.setViewportSize({ width, height: 760 });
+    // The button is fixed while both rows can scroll through its vertical band.
+    const clearance = await page.locator('.matrix-cell > strong, .matrix-cell > span').evaluateAll((nodes) => {
+      const button = document.querySelector('.floating-action')!.getBoundingClientRect();
+      return button.left - Math.max(...nodes.map((n) => n.getBoundingClientRect().right));
+    });
+    expect(clearance, `count and add button clearance at ${width}px`).toBeGreaterThan(0);
+  }
+});
+
 test('not choosing templates keeps the list empty across restarts', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('button', { name: '例のタスクを入れて試す' })).toBeVisible();
@@ -187,6 +202,9 @@ test('privacy and support pages open and lead back to the app', async ({ page })
 
   await page.goto('/support.html');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('サポート');
+  const contact = page.getByRole('link', { name: 'forestinfarm@outlook.jp', exact: true });
+  await expect(contact).toBeVisible();
+  await expect(contact).toHaveAttribute('href', 'mailto:forestinfarm@outlook.jp');
   await expect(page.getByRole('link', { name: 'GitHub Issues' })).toHaveAttribute(
     'href', 'https://github.com/sunpotflower4460-cpu/sumples-fire/issues',
   );
