@@ -16,7 +16,8 @@
     "ios:open": "npx cap open ios",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "check:bundle": "node scripts/check-release-bundle.mjs"
+    "check:bundle": "node scripts/check-release-bundle.mjs",
+    "check:app-store": "python3 scripts/check-app-store.py"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.5.1",
@@ -31,7 +32,7 @@
     "vite": "^6.4.6"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^8.7.2",
     "@cloudflare/vite-plugin": "^1.70.2",
     "@eslint/js": "^9.30.0",
     "@playwright/test": "^1.60.0",
@@ -45,6 +46,9 @@
     "wrangler": "^4.169.0"
   },
   "engines": {
-    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

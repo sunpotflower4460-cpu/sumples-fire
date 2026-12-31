@@ -1,17 +1,42 @@
-/**
- * AdMob identifiers for the iOS app.
- *
- * Until the real ad unit from the AdMob console is filled in, Google's sample
- * banner unit is used and every request is marked as a test, so no real ads
- * (and no invalid traffic) can come from development builds. The matching
- * application ID lives in ios/App/App/Info.plist (GADApplicationIdentifier).
- */
-export const ADMOB_BANNER_UNIT_IOS = '';
+import { registerPlugin } from '@capacitor/core';
 
-/** Google's public sample banner unit. Shows only "Test Ad" creatives. */
-export const ADMOB_TEST_BANNER_UNIT = 'ca-app-pub-3940256099942544/2934735716';
+export type BannerUnit = { adId: string; isTesting: boolean };
+type Configuration = { enabled: false } | ({ enabled: true } & BannerUnit);
 
-export const bannerUnit = () => ({
-  adId: ADMOB_BANNER_UNIT_IOS || ADMOB_TEST_BANNER_UNIT,
-  isTesting: !ADMOB_BANNER_UNIT_IOS,
-});
+// Only the native target knows whether this is a distribution build.
+const config = registerPlugin<{ banner(): Promise<Configuration> }>('FireAdConfig');
+
+export const getBannerUnit = async (): Promise<BannerUnit | null> => {
+  const result = await config.banner();
+  return result.enabled ? { adId: result.adId, isTesting: result.isTesting } : null;
+};
+
+type ConsentInfo = {
+  status: string;
+  canRequestAds: boolean;
+  isConsentFormAvailable?: boolean;
+  privacyOptionsRequirementStatus: string;
+};
+
+export type ConsentPlugin = {
+  requestConsentInfo(): Promise<ConsentInfo>;
+  showConsentForm(): Promise<ConsentInfo>;
+  showPrivacyOptionsForm(): Promise<void>;
+};
+
+// UMP determines whether a message is required for the user's current region.
+// Never infer consent from the App Store country or a previous locally saved flag.
+export const checkConsent = async (
+  plugin: ConsentPlugin,
+  canPresent: () => boolean,
+  setPrivacyOptions: (required: boolean) => void,
+) => {
+  let info = await plugin.requestConsentInfo();
+  setPrivacyOptions(info.privacyOptionsRequirementStatus === 'REQUIRED');
+  if (info.status === 'REQUIRED') {
+    if (!canPresent() || !info.isConsentFormAvailable) return false;
+    info = await plugin.showConsentForm();
+    setPrivacyOptions(info.privacyOptionsRequirementStatus === 'REQUIRED');
+  }
+  return info.canRequestAds === true && (info.status === 'NOT_REQUIRED' || info.status === 'OBTAINED');
+};

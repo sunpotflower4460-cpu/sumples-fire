@@ -22,9 +22,13 @@
     <string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
-    <!-- AdMob: Google's sample app ID until the real one from the AdMob console. -->
+    <!-- Keep the iOS app and banner IDs together. The release check rejects sample IDs. -->
     <key>GADApplicationIdentifier</key>
     <string>ca-app-pub-3940256099942544~1458002511</string>
+    <key>FireTaskBannerUnitID</key>
+    <string></string>
+    <key>GADDelayAppMeasurementInit</key>
+    <true/>
     <!-- Ad networks allowed to attribute installs without tracking (Google's list). -->
     <key>SKAdNetworkItems</key>
     <array>

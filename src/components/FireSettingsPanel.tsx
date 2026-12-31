@@ -1,3 +1,5 @@
+import { useState, useSyncExternalStore } from 'react';
+import { bannerAds } from '../ads/bannerAds';
 import { FireComfortSettings } from './FireComfortSettings';
 import { PlusSettingsCard } from '../plus/ui/PlusSettingsCard';
 import { jp } from '../lib/japanesePhraseWrap';
@@ -33,6 +35,9 @@ function LinkGlyph() {
 }
 
 export function FireSettingsPanel({ totalTasks }: FireSettingsPanelProps) {
+  const hasPrivacyOptions = useSyncExternalStore(bannerAds.subscribePrivacy, bannerAds.hasPrivacyOptions, () => false);
+  const [privacyState, setPrivacyState] = useState<'ready' | 'opening' | 'error'>('ready');
+
   return (
     <div className="settings-hub">
       <section className="settings-primary-section" aria-labelledby="settings-comfort-title">
@@ -90,11 +95,23 @@ export function FireSettingsPanel({ totalTasks }: FireSettingsPanelProps) {
           </div>
           <div>
             <strong>広告について</strong>
-            <p>{jp('iPhoneアプリの無料版では、画面下部にGoogle AdMobの広告を表示します。利用者を追跡する広告は使いません。Plusを購入すると表示されなくなります。')}</p>
+            <p>{jp('iPhoneアプリの無料版では、画面下部にGoogle AdMobの広告を表示します。パーソナライズ広告はリクエストしません。Plusを購入すると表示されなくなります。')}</p>
           </div>
         </div>
       </details>
 
+      {hasPrivacyOptions && (
+        <div>
+          <button type="button" className="plus-link" disabled={privacyState === 'opening'}
+            onClick={async () => {
+              setPrivacyState('opening');
+              setPrivacyState(await bannerAds.showPrivacyOptions() ? 'ready' : 'error');
+            }}>
+            広告のプライバシー設定
+          </button>
+          {privacyState === 'error' && <p role="status">設定を開けませんでした。通信状況を確認して、もう一度お試しください。</p>}
+        </div>
+      )}
       <nav className="settings-links" aria-label="公開情報">
         <a href="/privacy.html">
           <span>
@@ -107,6 +124,13 @@ export function FireSettingsPanel({ totalTasks }: FireSettingsPanelProps) {
           <span>
             <strong>サポート情報</strong>
             <small>困った時の案内を見る</small>
+          </span>
+          <span className="settings-link-glyph" aria-hidden="true"><LinkGlyph /></span>
+        </a>
+        <a href="https://support.google.com/ads/troubleshooter/4578507?hl=ja" rel="noreferrer">
+          <span>
+            <strong>不適切な広告を報告</strong>
+            <small>年齢に合わない広告などをGoogleに報告</small>
           </span>
           <span className="settings-link-glyph" aria-hidden="true"><LinkGlyph /></span>
         </a>

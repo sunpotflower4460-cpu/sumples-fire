@@ -47,7 +47,8 @@ final class AppStoreUITests: XCTestCase {
         // Records left by earlier runs can push this task past the first page.
         let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "次の")).firstMatch
         XCTAssertTrue(app.buttons["今日"].exists)
-        for _ in 0..<20 where !fire.waitForExistence(timeout: 3) && more.exists {
+        for _ in 0..<20 {
+            if fire.waitForExistence(timeout: 3) || !more.exists { break }
             tap(more)
         }
         tap(fire)
@@ -85,6 +86,7 @@ final class AppStoreUITests: XCTestCase {
     }
 
     func testCaptureStoreScreenshots() throws {
+        app.launchArguments.append("-FireTaskScreenshots")
         launchApp()
         guard app.buttons["「\(sampleTitle)」を完了してFire"].waitForExistence(timeout: 10) else {
             throw XCTSkip("Seed the dedicated simulator with scripts/app-store-screenshots.sh before capturing.")
@@ -92,9 +94,13 @@ final class AppStoreUITests: XCTestCase {
         attachScreenshot("01-home")
 
         tap(app.buttons["「\(sampleTitle)」を完了してFire"])
-        // Capture the fire after the overlay fades in and before it becomes ash.
-        Thread.sleep(forTimeInterval: 0.85)
-        attachScreenshot("02-fire-ritual")
+        // WKWebView and XCTest don't run on the same clock on a busy host.
+        // Keep the first frames as well, so a delayed fade or tap doesn't
+        // silently put a completed task in the store's animation screenshot.
+        for frame in 1...3 {
+            Thread.sleep(forTimeInterval: 0.32)
+            attachScreenshot("02-fire-ritual-\(frame)")
+        }
         XCTAssertTrue(app.buttons["「\(sampleTitle)」のFireを元に戻す"].waitForExistence(timeout: 15))
         let dismissNotice = app.buttons["Fire通知を閉じる"]
         if dismissNotice.exists {
@@ -120,6 +126,8 @@ final class AppStoreUITests: XCTestCase {
 
         tap(app.buttons["設定"])
         XCTAssertTrue(text(containing: "体験とアプリ設定").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "広告なし").waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
         attachScreenshot("05-settings")
 
         tapSettingsAction("くわしく見る")

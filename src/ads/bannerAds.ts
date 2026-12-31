@@ -1,4 +1,5 @@
-import { bannerUnit } from './adConfig';
+import { checkConsent, getBannerUnit } from './adConfig';
+import type { BannerUnit, ConsentPlugin } from './adConfig';
 
 /**
  * The bottom banner of the free version.
@@ -14,7 +15,7 @@ import { bannerUnit } from './adConfig';
 
 type Listener = { remove: () => Promise<void> };
 
-export type BannerPlugin = {
+export type BannerPlugin = ConsentPlugin & {
   initialize(options: { maxAdContentRating?: string }): Promise<void>;
   showBanner(options: {
     adId: string;
@@ -45,9 +46,9 @@ export const BANNER_RETRY_MS = 60_000;
  * so it must never be the value a promise resolves to: awaiting it would wait
  * forever. It always travels inside this box.
  */
-export type PluginBox = { plugin: BannerPlugin };
+export type PluginBox = { plugin: BannerPlugin; unit: BannerUnit };
 
-export const createBannerAds = (loadPlugin: () => Promise<PluginBox>, host: BannerHost) => {
+export const createBannerAds = (loadPlugin: () => Promise<PluginBox | null>, host: BannerHost) => {
   let wanted = false;
   let allowed = true;
   let phase: Phase = 'none';
@@ -55,26 +56,48 @@ export const createBannerAds = (loadPlugin: () => Promise<PluginBox>, host: Bann
   let box: PluginBox | null = null;
   let chain: Promise<void> = Promise.resolve();
   let retryPending = false;
+  let initialized = false;
+  let mayRequest = false;
+  let changingPrivacy = false;
+  let optionsRequired = false;
+  const privacyListeners = new Set<() => void>();
 
-  const publish = () => host.setInset(phase === 'shown' && wanted ? height : 0);
+  const setPrivacyOptions = (required: boolean) => {
+    if (optionsRequired === required) return;
+    optionsRequired = required;
+    privacyListeners.forEach((listener) => listener());
+  };
 
-  const ensurePlugin = async (): Promise<PluginBox> => {
-    if (box) return box;
-    const loadedBox = await loadPlugin();
-    const loaded = loadedBox.plugin;
+  const canShow = () => wanted && allowed && !changingPrivacy;
+  const publish = () => host.setInset(phase === 'shown' && canShow() ? height : 0);
+
+  const ensurePlugin = async (): Promise<PluginBox | null> => {
+    box ??= await loadPlugin();
+    if (!box || !canShow()) return null;
+    const loaded = box.plugin;
+    if (!box.unit.isTesting && !mayRequest) {
+      mayRequest = await checkConsent(loaded, canShow, setPrivacyOptions);
+      if (!mayRequest || !canShow()) return null;
+    }
+    if (initialized) return box;
     await loaded.initialize({ maxAdContentRating: 'General' });
-    await loaded.addListener('bannerAdSizeChanged', (info) => {
+    const resize = await loaded.addListener('bannerAdSizeChanged', (info) => {
+      if (phase !== 'shown') return;
       height = Math.max(0, Math.round(info.height ?? 0));
       publish();
     });
     await loaded.addListener('bannerAdFailedToLoad', () => {
+      if (phase === 'none') return;
       height = 0;
       phase = 'none';
       publish();
-      scheduleRetry();
+      if (canShow()) scheduleRetry();
+    }).catch(async (error: unknown) => {
+      await resize.remove();
+      throw error;
     });
-    box = loadedBox;
-    return loadedBox;
+    initialized = true;
+    return box;
   };
 
   const scheduleRetry = () => {
@@ -87,25 +110,28 @@ export const createBannerAds = (loadPlugin: () => Promise<PluginBox>, host: Bann
   };
 
   const step = async () => {
-    const want = wanted && allowed;
-    if (want) {
-      const ads = (await ensurePlugin()).plugin;
+    if (canShow()) {
+      const loaded = await ensurePlugin();
+      if (!loaded || !canShow()) return;
+      const ads = loaded.plugin;
       if (phase === 'none') {
+        // Native callbacks can arrive before the bridge resolves showBanner.
+        phase = 'shown';
         await ads.showBanner({
-          ...bannerUnit(),
+          ...loaded.unit,
           adSize: 'ADAPTIVE_BANNER',
           position: 'BOTTOM_CENTER',
           margin: 0,
           npa: true,
         });
-        phase = 'shown';
       } else if (phase === 'hidden') {
-        await ads.resumeBanner();
         phase = 'shown';
+        await ads.resumeBanner();
       }
     } else if (box && phase !== 'none') {
-      if (!allowed) {
-        // Plus was verified: free the banner completely.
+      if (!allowed || changingPrivacy || (phase === 'shown' && height === 0)) {
+        // hideBanner only hides an attached view. removeBanner also cancels
+        // the delegate of a pending load, before it can cover the sheet.
         await box.plugin.removeBanner();
         phase = 'none';
         height = 0;
@@ -118,19 +144,40 @@ export const createBannerAds = (loadPlugin: () => Promise<PluginBox>, host: Bann
   };
 
   const enqueue = () => {
-    const run = () => step().catch((error: unknown) => {
+    const run = () => step().catch(async (error: unknown) => {
       // Ads are optional: a failure never affects the app.
       console.warn('Banner ad unavailable', error);
       phase = 'none';
       height = 0;
       publish();
-      if (wanted && allowed) scheduleRetry();
+      if (initialized) await box?.plugin.removeBanner().catch(() => {});
+      if (canShow()) scheduleRetry();
     });
     chain = chain.then(run, run);
     return chain;
   };
 
   return {
+    hasPrivacyOptions: () => optionsRequired,
+    subscribePrivacy(listener: () => void) {
+      privacyListeners.add(listener);
+      return () => { privacyListeners.delete(listener); };
+    },
+    async showPrivacyOptions() {
+      if (!optionsRequired || changingPrivacy || !box) return false;
+      changingPrivacy = true;
+      await enqueue();
+      try {
+        await box.plugin.showPrivacyOptionsForm();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        mayRequest = false;
+        changingPrivacy = false;
+        void enqueue();
+      }
+    },
     /** Show the banner when `want` is true, hide it otherwise. */
     sync(want: boolean, adsAllowed = true) {
       wanted = want;
@@ -152,6 +199,11 @@ const documentHost: BannerHost = {
 };
 
 export const bannerAds = createBannerAds(
-  async () => ({ plugin: (await import('@capacitor-community/admob')).AdMob as unknown as BannerPlugin }),
+  async () => {
+    const unit = await getBannerUnit();
+    if (!unit) return null;
+    const { AdMob } = await import('@capacitor-community/admob');
+    return { plugin: AdMob as unknown as BannerPlugin, unit };
+  },
   documentHost,
 );

@@ -7,7 +7,8 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- Tasks and settings stay on the device; nothing is sent to the developer or third parties. -->
+	<!-- First-party tasks and settings stay on device. The Google SDKs ship
+	     separate manifests for ads and consent. Review the aggregate report. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>

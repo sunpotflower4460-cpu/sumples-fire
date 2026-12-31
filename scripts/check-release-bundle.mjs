@@ -19,8 +19,9 @@ const FORBIDDEN = [
   '__FIRE_PLUS_MOCK__',
   '__FIRE_PLUS_MOCK_CONTROL__',
   'fire-plus-mock-owned',
+  'ca-app-pub-3940256099942544',
 ];
-const REQUIRED = ['com.sunpotflower.sumplesfire.plus', 'PlusStore'];
+const REQUIRED = ['com.sunpotflower.sumplesfire.plus', 'PlusStore', 'FireAdConfig', 'requestConsentInfo'];
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -47,12 +48,6 @@ for (const needle of REQUIRED) {
   if (!contents.some(({ text }) => text.includes(needle))) {
     problems.push(`expected "${needle}" in the bundle but it is missing`);
   }
-}
-
-// Not a failure: development builds use Google's sample units on purpose.
-// It must be replaced before an App Store submission (docs/APP_STORE_SUBMISSION.md).
-if (contents.some(({ text }) => text.includes('ca-app-pub-3940256099942544'))) {
-  console.warn('check-release-bundle: WARNING — Google test ad unit in the bundle. Set the real AdMob IDs before submitting.');
 }
 
 if (problems.length > 0) {

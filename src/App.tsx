@@ -526,11 +526,28 @@ export default function App() {
   // Free version: one banner at the bottom, only while nothing covers the
   // screen (never during the Fire ritual). Plus removes it.
   const plusState = usePlusState();
-  const adsAllowed = Capacitor.isNativePlatform() && plusState.store.entitlement === 'notEntitled';
+  const adsAllowed = Capacitor.getPlatform() === 'ios' && plusState.store.entitlement === 'notEntitled';
   const screenIsClear = !isRecordOpen && pendingDeleteSeed === null && burningTask === null
     && plusState.routeStack.length === 0;
   useEffect(() => {
-    void bannerAds.sync(screenIsClear, adsAllowed);
+    if (Capacitor.getPlatform() !== 'ios') return;
+    const syncBanner = () => {
+      void bannerAds.sync(screenIsClear && !document.hidden, adsAllowed && navigator.onLine);
+    };
+    const leavePage = () => { void bannerAds.sync(false, false); };
+    syncBanner();
+    window.addEventListener('online', syncBanner);
+    window.addEventListener('offline', syncBanner);
+    window.addEventListener('pagehide', leavePage);
+    window.addEventListener('pageshow', syncBanner);
+    document.addEventListener('visibilitychange', syncBanner);
+    return () => {
+      window.removeEventListener('online', syncBanner);
+      window.removeEventListener('offline', syncBanner);
+      window.removeEventListener('pagehide', leavePage);
+      window.removeEventListener('pageshow', syncBanner);
+      document.removeEventListener('visibilitychange', syncBanner);
+    };
   }, [screenIsClear, adsAllowed]);
 
   useEffect(() => {

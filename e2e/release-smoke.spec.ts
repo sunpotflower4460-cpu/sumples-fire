@@ -167,6 +167,16 @@ test('corrupted storage falls back to an empty, usable app', async ({ page }) =>
   expect((await storedSeeds(page)).map((seed) => seed.title)).toEqual(['復旧後のタスク']);
 });
 
+test('settings and support let people report an inappropriate ad without tapping it', async ({ page }) => {
+  const destination = 'https://support.google.com/ads/troubleshooter/4578507?hl=ja';
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const report = page.getByRole('link', { name: /不適切な広告を報告/ });
+  await expect(report).toHaveAttribute('href', destination);
+  await expect(report).toHaveAttribute('rel', 'noreferrer');
+  await page.getByRole('link', { name: /サポート情報/ }).click();
+  await expect(page.getByRole('link', { name: 'Google の広告報告フォーム' })).toHaveAttribute('href', destination);
+});
+
 test('privacy and support pages open and lead back to the app', async ({ page }) => {
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.getByRole('link', { name: /プライバシーポリシー/ }).click();
