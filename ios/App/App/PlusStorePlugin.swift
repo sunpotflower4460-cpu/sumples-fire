@@ -2,7 +2,7 @@ import Foundation
 import Capacitor
 import StoreKit
 
-/// StoreKit 2 bridge for the one-time "Fire Task Plus" unlock (a non-consumable).
+/// StoreKit 2 bridge for Fire Task Plus. Honor previously verified purchases.
 ///
 /// All verification happens here. A transaction that fails StoreKit's
 /// verification is reported as "unverified" and never counts as an entitlement.
@@ -33,6 +33,18 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func productId(for call: CAPPluginCall) -> String {
         call.getString("productId") ?? PlusStorePlugin.defaultProductId
+    }
+
+    /// The old lifetime ID is restore-only on device. Never sell an old
+    /// product as a subscription, even if StoreKit still returns its price.
+    private static func canOffer(_ product: Product) -> Bool {
+        guard product.id == defaultProductId else { return false }
+#if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-FireTaskLegacyStoreTest") {
+            return product.type == .nonConsumable
+        }
+#endif
+        return product.type == .autoRenewable
     }
 
     // MARK: - Lifecycle
@@ -93,7 +105,7 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
             let canPay = SKPaymentQueue.canMakePayments()
             do {
                 let products = try await Product.products(for: [id])
-                if let product = products.first {
+                if let product = products.first, Self.canOffer(product) {
                     call.resolve([
                         "found": true,
                         "displayPrice": product.displayPrice,
@@ -161,7 +173,8 @@ public class PlusStorePlugin: CAPPlugin, CAPBridgedPlugin {
             }
 
             do {
-                guard let product = try await Product.products(for: [id]).first else {
+                guard let product = try await Product.products(for: [id]).first,
+                      Self.canOffer(product) else {
                     call.resolve(["outcome": "failed"])
                     return
                 }

@@ -10,8 +10,9 @@ import { FireSettingsPanel } from './components/FireSettingsPanel';
 import { FireStats } from './components/FireStats';
 import { ScreenLayer } from './components/ScreenLayer';
 import { PlusHost } from './plus/ui/PlusHost';
-import { usePlusState } from './plus/usePlus';
 import { bannerAds } from './ads/bannerAds';
+import { canShowFreeBanner } from './ads/adConfig';
+import { plusStore } from './plus/plusStore';
 import { Capacitor } from '@capacitor/core';
 import { ScenePanel } from './plus/ui/ScenePanel';
 import { SHOW_ASH_RECORD_EVENT } from './plus/ui/MonthlyScreen';
@@ -525,16 +526,17 @@ export default function App() {
 
   // Free version: one banner at the bottom, only while nothing covers the
   // screen (never during the Fire ritual). Plus removes it.
-  const plusState = usePlusState();
-  const adsAllowed = Capacitor.getPlatform() === 'ios' && plusState.store.entitlement === 'notEntitled';
-  const screenIsClear = !isRecordOpen && pendingDeleteSeed === null && burningTask === null
-    && plusState.routeStack.length === 0;
+  const screenIsClear = !isRecordOpen && pendingDeleteSeed === null && burningTask === null;
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'ios') return;
     const syncBanner = () => {
-      void bannerAds.sync(screenIsClear && !document.hidden, adsAllowed && navigator.onLine);
+      // Visibility changes can arrive before React renders a new StoreKit result.
+      const plus = plusStore.getState();
+      const allowed = navigator.onLine && !document.hidden && canShowFreeBanner(plus);
+      void bannerAds.sync(screenIsClear && plus.routeStack.length === 0, allowed);
     };
     const leavePage = () => { void bannerAds.sync(false, false); };
+    const unsubscribe = plusStore.subscribe(syncBanner);
     syncBanner();
     window.addEventListener('online', syncBanner);
     window.addEventListener('offline', syncBanner);
@@ -542,13 +544,14 @@ export default function App() {
     window.addEventListener('pageshow', syncBanner);
     document.addEventListener('visibilitychange', syncBanner);
     return () => {
+      unsubscribe();
       window.removeEventListener('online', syncBanner);
       window.removeEventListener('offline', syncBanner);
       window.removeEventListener('pagehide', leavePage);
       window.removeEventListener('pageshow', syncBanner);
       document.removeEventListener('visibilitychange', syncBanner);
     };
-  }, [screenIsClear, adsAllowed]);
+  }, [screenIsClear]);
 
   useEffect(() => {
     const hasBlockingLayer = isRecordOpen || pendingDeleteSeed !== null || burningTask !== null;

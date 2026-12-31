@@ -147,7 +147,7 @@ export function PlusIntroScreen() {
             ) : (
               <>
                 <PurchaseButton store={store} />
-                <p className="plus-one-time">{COPY.oneTime}</p>
+                {store.product.status === 'ready' && <p className="plus-one-time">{COPY.oneTime}</p>}
                 <p className="plus-fineprint"><KeepTail text={COPY.freeRemains} after="、" /></p>
               </>
             )}

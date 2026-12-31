@@ -24,9 +24,9 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <!-- Keep the iOS app and banner IDs together. The release check rejects sample IDs. -->
     <key>GADApplicationIdentifier</key>
-    <string>ca-app-pub-3940256099942544~1458002511</string>
+    <string>ca-app-pub-9319737313114058~9117968651</string>
     <key>FireTaskBannerUnitID</key>
-    <string></string>
+    <string>ca-app-pub-9319737313114058/3277593813</string>
     <key>GADDelayAppMeasurementInit</key>
     <true/>
     <!-- Ad networks allowed to attribute installs without tracking (Google's list). -->

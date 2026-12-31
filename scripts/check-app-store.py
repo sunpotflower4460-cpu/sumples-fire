@@ -31,6 +31,28 @@ def check_ads(info, public):
     return problems
 
 
+def check_subscriptions(app, public):
+    """A legacy lifetime receipt may be restored, but cannot be the new offer."""
+    fixture = json.loads((ROOT / "ios/App/Configuration.storekit").read_text())
+    plans = [item for group in fixture.get("subscriptionGroups", []) for item in group["subscriptions"]]
+    if not plans:
+        return ["Plus still uses a one-time purchase. Configure and test auto-renewable subscriptions before distribution"]
+    problems = []
+    js = "\n".join(file.read_text() for file in (public / "assets").glob("*.js"))
+    binary = (app / "App").read_bytes()
+    for plan in plans:
+        sku = plan["productID"]
+        if (plan["type"] != "RecurringSubscription" or not plan.get("recurringSubscriptionPeriod")
+                or not sku.startswith(BUNDLE + ".plus.") or sku not in js or sku.encode() not in binary):
+            problems.append(f"Verify StoreKit subscription ID, period and compiled product: {sku}")
+    for required in ("自動更新", "利用規約", "/privacy.html", "apps.apple.com/account/subscriptions"):
+        if required not in js:
+            problems.append(f"Missing subscription disclosure or link: {required}")
+    if "月額料金はかかりません" in js or "一度の購入で使える" in js:
+        problems.append("Remove legacy one-time purchase claims from the subscription offer")
+    return problems
+
+
 def check_profile(app):
     """StoreKit needs an explicit App ID, even for on-device Sandbox tests."""
     profile = app / "embedded.mobileprovision"
@@ -58,6 +80,7 @@ def inspect_archive(archive):
     public = app / "public"
     info = plistlib.loads((app / "Info.plist").read_bytes())
     problems = check_ads(info, public)
+    problems.extend(check_subscriptions(app, public))
     source = plistlib.loads((ROOT / "ios/App/App/Info.plist").read_bytes())
     for key in ("GADApplicationIdentifier", "FireTaskBannerUnitID", "SKAdNetworkItems"):
         if info.get(key) != source.get(key):

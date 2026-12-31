@@ -174,7 +174,7 @@ export default function Showcase({ embedded = false }: { embedded?: boolean }) {
         </div>
       </section>
       <footer className={styles.footer}><div className={styles.wrap}>
-        <p>Fire Task Plusは一度の購入で使える追加機能です。</p><a className={styles.textLink} href="#top">先頭に戻る ↑</a>
+        <p>Fire Task Plusの利用期間中は、広告なしで追加機能を使えます。</p><a className={styles.textLink} href="#top">先頭に戻る ↑</a>
       </div></footer>
     </article>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { canShowFreeBanner } from '../ads/adConfig';
 import { createPlusStore, RESTORE_WAIT_MS } from './plusStore';
 import type { PlusPurchaseService } from './purchaseService';
 import { DEFAULT_PLUS_PREFERENCES, parsePlusPreferences } from './plusPreferences';
@@ -95,6 +96,60 @@ describe('plusStore — startup', () => {
     const bad = createStore('{not json');
     bad.store.hydrate();
     expect(bad.store.getState().preferences.flameMode).toBe('auto');
+  });
+});
+
+describe('free version advertising', () => {
+  it('waits for a fresh result on resume or reconnect, including after a timeout', async () => {
+    const { store } = createStore();
+    const service = createFakeService();
+    const allowed = () => canShowFreeBanner(store.getState());
+    expect(allowed()).toBe(false);
+    await store.init(service);
+    expect(allowed()).toBe(true);
+    const check = service.checkEntitlement;
+    service.checkEntitlement = async () => 'unknown';
+    const refresh = store.recheckEntitlement();
+    expect(allowed()).toBe(false);
+    await refresh;
+    expect(allowed()).toBe(false);
+    service.checkEntitlement = check;
+    await store.recheckEntitlement();
+    expect(allowed()).toBe(true);
+    const stale = store.recheckEntitlement();
+    service.emit('granted');
+    await stale;
+    expect(allowed()).toBe(false);
+    service.emit('revoked');
+    expect(allowed()).toBe(true);
+  });
+
+  it('keeps the banner off while restoring, with pending approval, and after a grant', async () => {
+    const { store } = createStore();
+    const service = createFakeService({ purchase: 'pending', restore: 'restored' });
+    await store.init(service);
+    const buy = store.purchase();
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+    await buy;
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+    const restore = store.restore();
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+    await restore;
+    expect(store.getState().store.entitlement).toBe('entitled');
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+  });
+
+  it('never starts advertising for existing Plus users or after an inconclusive restore', async () => {
+    const { store } = createStore();
+    const service = createFakeService({ entitlement: 'entitled', restore: 'unavailable' });
+    await store.init(service);
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+    service.emit('revoked');
+    expect(canShowFreeBanner(store.getState())).toBe(true);
+    const restore = store.restore();
+    expect(canShowFreeBanner(store.getState())).toBe(false);
+    await restore;
+    expect(canShowFreeBanner(store.getState())).toBe(false);
   });
 });
 

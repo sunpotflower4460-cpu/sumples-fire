@@ -5,7 +5,7 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 
 更新日 2026年12月31日（Xcode 26.2 / iOS 26.2 SDK）
 
-現行の提出候補は Fire Task Plus と無料版の広告を含む 1.1 (4) です。掲載文と審査メモは [App Store 提出情報](APP_STORE_SUBMISSION.md) にあります。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
+ビルド 1.1 (4) は買い切り版のため提出を保留します。無料版は広告付き、Plus は広告なしの自動更新サブスクリプションに変更します。[App Store 提出情報](APP_STORE_SUBMISSION.md) には旧版の記録が含まれます。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
 
 [Apple の SDK 要件](https://developer.apple.com/support/upcoming-requirements/)
 
@@ -22,7 +22,7 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 - iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。Linux 版の WebKit で検出した文字幅の違いにも対応し、320、375、402、440 px の各幅でラベル・件数と「＋」の間に 4 px 以上の余白があるかテストします。
 - [Google の導入手順](https://developers.google.com/admob/ios/quick-start) に掲載された SKAdNetwork の 50 件を Info.plist と照合しました。サポート画面のメールリンクと広告報告リンクを WebKit で確認しました。
 - 実機用 Release を Fire Task 専用の開発プロファイルで Archive し、arm64、署名、6 件の Privacy Manifest、StoreKit の本番用ブリッジ、テスト商品と模擬購入コードの除外を確認しました。自動選択でワイルドカードの開発プロファイルが選ばれる場合があるため、提出前検査で照合しています。
-- 提出前検査で AdMob の本番アプリ ID、本番バナー ID、app-ads.txt が未設定です。この状態の実機用 Release では広告をリクエストしません。設定後に同期と Archive をやり直してください。
+- AdMob の本番アプリ ID、下部バナー 1 枠、app-ads.txt を設定しました。起動・復帰・再接続時の確認中、判定不能時、購入・復元処理中は広告を出しません。提出前検査では買い切りだけが設定されたビルドを止めます。
 - 開発署名での検証まで完了しました。配布用に書き出すには、Apple の再認証と配布用の証明書・プロファイルが必要です。このビルドの実機、Apple Sandbox、Organizer の Validate App、App Store Connect の登録内容は未確認です。
 
 ### 過去の検証記録
@@ -195,7 +195,7 @@ xcrun xcresulttool export attachments --path build/app-store/screenshots.xcresul
 
 ## 9. 配布と提出
 
-1. AdMob に iOS アプリとバナーを登録します。地域に応じた同意メッセージを設定し、Info.plist、`public/app-ads.txt`、公開 URL を照合します。テスト広告を使い、同意画面・選択の変更・不適切な広告の報告導線を検証します。
+1. 登録済みの AdMob アプリとバナーを使います。地域に応じた同意メッセージを設定し、Info.plist、`public/app-ads.txt`、公開 URL を照合します。テスト広告で同意画面・選択の変更・広告の報告を検証し、公開後にストアとのリンクとアプリ審査を確認します。
 2. Apple Developer の明示的な App ID、配布署名、App Store Connect のアプリレコードと Paid Apps 契約を確認します。
 3. 署名した Release を実機で確認し、App Store Connect の商品を Sandbox で購入・復元します。テスト広告は AdMob のテストデバイス設定を使用します。[実機確認項目](RELEASE_MANUAL_TEST.md)
 4. `App` スキームから配布用 Archive を作成し、Organizer で Validate App を実行して TestFlight にアップロードします。

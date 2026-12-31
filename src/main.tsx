@@ -61,6 +61,7 @@ void initializeAppStorage().finally(() => {
     if (event.key === null || event.key === PLUS_PREFERENCES_KEY) plusStore.hydrate();
   });
   if (Capacitor.isNativePlatform()) {
+    window.addEventListener('online', () => { void plusStore.recheckEntitlement(); });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void plusStore.recheckEntitlement();
     });

@@ -14,8 +14,11 @@ describe('support page contact guidance', () => {
     expect(supportHtml).toContain('投稿は公開される');
   });
 
-  it('explains the one-time purchase, entitlement restoration, and Apple billing support', () => {
-    expect(supportHtml).toContain('Plus は買い切り');
+  it('explains ad removal and links to Apple for management and billing', () => {
+    expect(supportHtml).toContain('Plus の利用期間中は広告が表示されません');
+    expect(supportHtml).not.toContain('買い切り');
+    expect(supportHtml).toContain('https://apps.apple.com/account/subscriptions');
+    expect(supportHtml).toContain('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
     expect(supportHtml).toContain('購入を復元');
     expect(supportHtml).toContain('https://support.apple.com/ja-jp/billing');
   });

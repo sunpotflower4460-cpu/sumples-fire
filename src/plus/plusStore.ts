@@ -28,6 +28,8 @@ export type PreferenceUpdate = PreferenceChanges | ((current: PlusPreferences) =
 
 export type PlusState = {
   store: PlusStoreState;
+  /** Allow advertising only after a fresh, conclusive free-tier check. */
+  verifiedFree: boolean;
   /** Confirmed settings and the most recent real flame. */
   preferences: PlusPreferences;
   routeStack: PlusRoute[];
@@ -50,6 +52,7 @@ type PlusStoreDeps = {
 export const createPlusStore = (deps: PlusStoreDeps) => {
   let state: PlusState = {
     store: initialStoreState,
+    verifiedFree: false,
     preferences: normalizePlusPreferences(null),
     routeStack: [],
     flameDraft: null,
@@ -73,7 +76,13 @@ export const createPlusStore = (deps: PlusStoreDeps) => {
   };
   const dispatch = (action: StoreAction) => {
     const next = storeReducer(state.store, action);
-    if (next !== state.store) setState({ store: next });
+    // A cached "free" result must never start ads while StoreKit is unavailable.
+    let verifiedFree = state.verifiedFree;
+    if (action.type === 'entitlementChecked') verifiedFree = action.result === 'notEntitled';
+    if (action.type === 'entitlementRevoked') verifiedFree = true;
+    if (action.type === 'restoreFinished') verifiedFree = action.outcome === 'nothing';
+    if (next.entitlement !== 'notEntitled' || next.purchase === 'unverified') verifiedFree = false;
+    if (next !== state.store || verifiedFree !== state.verifiedFree) setState({ store: next, verifiedFree });
   };
 
   const readPreferences = () => parsePlusPreferences(deps.readPreferences());
@@ -101,6 +110,7 @@ export const createPlusStore = (deps: PlusStoreDeps) => {
 
   const recheckEntitlement = async () => {
     if (!service) return;
+    if (state.verifiedFree) setState({ verifiedFree: false });
     const result = await readEntitlement(service);
     if (result === undefined) return;
     if (result === 'entitled' && (state.store.purchase === 'pending' || state.store.awaitingApproval)) {

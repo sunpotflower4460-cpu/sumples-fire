@@ -4,7 +4,15 @@ Fire Task Plus を含む iPhone 版の提出情報です。前回の作業記録
 
 更新日 2026年12月31日
 
-> **ビルド 4 は未提出です。** 広告の本番設定が済むまで、実機向け Release は広告をリクエストしません。以下は本番設定後の掲載案です。実際の配信内容を確認してから、広告、App Privacy、年齢制限の回答を更新します。
+> **ビルド 4 は提出保留です。** 無料版にバナーを表示し、Plus は広告なしの自動更新サブスクリプションに変更する方針です。以下の買い切り版の説明、商品、審査画像は旧資料です。購読プランと新しい商品 ID の登録、実装、検証が終わるまで提出に使わないでください。旧商品の購入者がいた場合は利用権の復元を維持します。
+
+## 新しい料金体系への移行
+
+- 無料版では iOS の画面下部にバナーを 1 枠表示します。アプリ内のタスク追加、Fire、炭の記録は引き続き無料です。
+- Plus の有効期間中はバナーを出しません。月別・年間のふりかえりは、端末内の新しい完了記録に合わせて更新します。契約が終了してもタスクや記録を削除しません。
+- 旧商品は復元専用です。新規契約には専用の商品 ID を使います。料金と期間の確定後に [App Store Connect で自動更新サブスクリプションを設定](https://developer.apple.com/help/app-store-connect/manage-subscriptions/offer-auto-renewable-subscriptions/) します。既存の買い切りを自動継続課金に移すことはありません。
+- 登録画面には期間、ストアから取得した請求総額、提供内容、自動更新の条件、[利用規約](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)、[プライバシーポリシー](https://sumples-fire.vercel.app/privacy.html) を表示します。設定に契約管理と購入の復元を用意します。[Apple の登録画面要件](https://developer.apple.com/app-store/subscriptions/) と [審査ガイドライン 3.1.2](https://developer.apple.com/app-store/review/guidelines/#subscriptions) に沿って確認します。
+- 提出時は新しい商品で取得した画像と申請文を使います。アーカイブの販売形態の検査と実機 Sandbox での更新・解約・満了・返金テストが終わるまで配布しません。
 
 ## アプリ情報
 
@@ -119,9 +127,9 @@ Google Mobile Ads の申告を下表にまとめました。クラッシュデ�
 | 位置と形式 | 画面下部のアダプティブバナー 1 つ。タブバーとボタンはバナーの上に移動する |
 | 表示しない場面 | Fire の演出中、タスク入力画面、削除の確認、Plus の各画面、オフライン、Plus 購入後 |
 | 広告の種類 | 非パーソナライズ広告のみ（`npa`）。トラッキング許可（ATT）は求めない。内容は General に制限 |
-| 現在の ID | 本番 ID の登録待ち。両方とも `ios/App/App/Info.plist` に設定する。アプリ ID は `GADApplicationIdentifier`、バナー ID は `FireTaskBannerUnitID`。Debug とシミュレータはテスト広告に限定する。実機 Release で未設定の場合は広告を停止し、Archive の検査でエラーにする |
+| 現在の ID | AdMob の Fire Task（iOS）と Fire Task iOS Bottom Banner は登録済み。`ios/App/App/Info.plist` の `GADApplicationIdentifier` と `FireTaskBannerUnitID` に設定。Debug とシミュレータはテスト広告に限定。ストアへのリンクと AdMob の審査は公開後に実施 |
 | 同意画面 | AdMob の「プライバシーとメッセージ」で地域別のメッセージを設定する。実機 Release では [Google UMP](https://developers.google.com/admob/ios/privacy) の確認後にリクエストする。必要な地域では「設定」→「広告のプライバシー設定」で選択を見直せる |
-| app-ads.txt | [AdMob の案内](https://support.google.com/admob/answer/9363762?hl=ja) に従い、管理画面で提示された行を `public/app-ads.txt` に置く。公開後にストアとのリンクとクロール結果を確認する |
+| app-ads.txt | [販売者情報](https://sumples-fire.vercel.app/app-ads.txt)を `public/app-ads.txt` に設定済み。[AdMob の案内](https://support.google.com/admob/answer/9363762?hl=ja) に従い公開後にストアとのリンクとクロール結果を確認する |
 
 [Apple の年齢制限の定義](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)
 

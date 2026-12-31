@@ -1,4 +1,10 @@
 import { registerPlugin } from '@capacitor/core';
+import type { PlusState } from '../plus/plusStore';
+
+export const canShowFreeBanner = ({ store, verifiedFree }: PlusState) =>
+  verifiedFree && store.entitlement === 'notEntitled'
+  && store.restore !== 'restoring' && store.purchase !== 'purchasing'
+  && store.purchase !== 'pending' && store.purchase !== 'unverified';
 
 export type BannerUnit = { adId: string; isTesting: boolean };
 type Configuration = { enabled: false } | ({ enabled: true } & BannerUnit);

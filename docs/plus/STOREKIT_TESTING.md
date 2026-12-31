@@ -1,6 +1,6 @@
 # Fire Task Plus — StoreKit テスト手順
 
-商品 ID は `com.sunpotflower.sumplesfire.plus` です。App Store Connect の提出準備中の商品は、非消耗型の買い切りで、日本向けに800円です。
+> **旧商品のテスト記録**　商品 ID `com.sunpotflower.sumplesfire.plus` は非消耗型の買い切りです。新しい無料版は広告付き、有料版は自動更新サブスクリプションの方針です。実機では買い切りの新規購入を停止しました。以下の 800 円の購入テストは専用シミュレータに限定し、旧商品の実機購入や審査提出へは進まないでください。
 
 ## 1. ローカル StoreKit テスト
 
