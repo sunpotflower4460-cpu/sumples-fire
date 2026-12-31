@@ -3,13 +3,27 @@
 Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します。
 このドキュメントは「どうビルドするか」「なぜこの設定なのか」「提出までに何が残っているか」をまとめたものです。
 
-更新日 2026年12月1日（Xcode 26.2 / iOS 26.2 SDK）
+更新日 2026年12月31日（Xcode 26.2 / iOS 26.2 SDK）
 
-現行の提出候補は Fire Task Plus を含む 1.1 (3) です。掲載文と審査メモは [App Store 提出情報](APP_STORE_SUBMISSION.md) にあります。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
+現行の提出候補は Fire Task Plus と無料版の広告を含む 1.1 (4) です。掲載文と審査メモは [App Store 提出情報](APP_STORE_SUBMISSION.md) にあります。Xcode 26.2 / iOS 26.2 SDK は確認時点の提出要件を満たします。
 
-[Apple の SDK 要件](https://developer.apple.com/news/upcoming-requirements/)
+[Apple の SDK 要件](https://developer.apple.com/support/upcoming-requirements/)
 
 ### 今回のローカル検証
+
+2026年12月31日、ビルド 4
+
+- lint、型検査、Web 本番ビルド、iOS バンドル検査、単体テスト 468 件、WebKit E2E 56 件を通過しました。npm の依存関係の監査結果は 0 件です。
+- [GitHub Actions のビルドとテスト](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/runs/52869006763) も両ジョブが成功しました。公開サイトのプライバシーポリシー、サポート、ライセンス表示を配布用ファイルと照合しました。
+- iOS 26.2 の iPhone 17 Pro Max シミュレータで AppStoreQA の 3 件が成功し、失敗・スキップは 0 件でした。実際の Release 画面の撮影、タスクの再起動後の保存と Fire の取り消し、ローカル StoreKit での購入・再起動・復元・返金を確認しました。
+- バナーの遅延読み込み、入力時の非表示、広告の同意確認、Plus の購入時に残ったバナーの除去をテストしました。本番向け同意画面はテスト用の応答で検証しています。
+- iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。右列の文字と件数を含め、320、375、402、440 px 幅で再発がないことを確認しました。
+- [Google の導入手順](https://developers.google.com/admob/ios/quick-start) に掲載された SKAdNetwork の 50 件を Info.plist と照合しました。サポート画面のメールリンクと広告報告リンクを WebKit で確認しました。
+- 実機用 Release を Fire Task 専用の開発プロファイルで Archive し、arm64、署名、6 件の Privacy Manifest、StoreKit の本番用ブリッジ、テスト商品と模擬購入コードの除外を確認しました。自動選択でワイルドカードの開発プロファイルが選ばれる場合があるため、提出前検査で照合しています。
+- 提出前検査で AdMob の本番アプリ ID、本番バナー ID、app-ads.txt が未設定です。この状態の実機用 Release では広告をリクエストしません。設定後に同期と Archive をやり直してください。
+- このビルドの実機、Apple Sandbox、配布用署名、Organizer の Validate App、App Store Connect の登録内容は未確認です。
+
+### 過去の検証記録
 
 2026年12月1日（品質改善後のコード）:
 
@@ -51,11 +65,24 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
 
 # 実機向け Archive（署名なし・コンパイル確認用）
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath build/app-store/FireTask-1.1-3-unsigned.xcarchive \
+  -destination 'generic/platform=iOS' -archivePath build/app-store/FireTask-1.1-4-unsigned.xcarchive \
   CODE_SIGNING_ALLOWED=NO archive
 ```
 
-Archive したアプリ内の Web バンドルも `node scripts/check-release-bundle.mjs <App.app>/public` で監査できます。
+本番 ID の設定後は `npm run ios:sync` を実行し、Xcode の App スキームから実機用の署名付き Archive を作成します。次のコマンドで署名、SDK、広告設定、同梱ページ、マニフェスト、購入処理を照合します。開発署名の Archive も検査できます。Apple による配布時の検証は別に必要です。
+
+```bash
+npm run check:app-store -- /path/to/FireTask.xcarchive
+```
+
+コマンドラインで特定の開発プロファイルを使うときは、App ターゲットだけにプロファイル名を指定します。Swift Package のリソースバンドルにはプロファイルを設定できません。次は Git 管理外のローカルファイルを `xcodebuild -xcconfig` に渡す場合の例です。Team はローカルで指定します。
+
+```xcconfig
+FIRE_PROFILE_App = Fire Task Development
+PROVISIONING_PROFILE_SPECIFIER = $(FIRE_PROFILE_$(TARGET_NAME))
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Development
+```
 
 ## 2. 品質ゲート
 
@@ -65,10 +92,11 @@ Archive したアプリ内の Web バンドルも `node scripts/check-release-bu
 | `npm run test` | Vitest（ユニット） |
 | `npm run typecheck` | tsc |
 | `npm run build` | Web 本番ビルド（Vercel 用） |
+| `npm run build:ios` | Capacitor 用ビルドと配布用 Web バンドルの検査 |
 | `npm audit` | npm 依存関係の監査 |
 | `npm run test:e2e` | Playwright WebKit・iPhone サイズで主要導線とコントラストを検証。初回は `npx playwright install webkit` |
 
-GitHub Actions は Node.js 24 の `quality`（lint、unit、typecheck、build）と `e2e` の2ジョブ。
+GitHub Actions は Node.js 24 の `quality`（lint、unit、typecheck、Web と iOS のバンドル作成）と `e2e` の2ジョブ。ネイティブのビルドは Mac で行います。
 
 ## 3. データ保存（重要）
 
@@ -102,22 +130,24 @@ Simulator での実証（Release ビルド）:
 | `UIRequiredDeviceCapabilities` | arm64 | テンプレートの armv7 は廃止済みアーキテクチャ |
 | `ITSAppUsesNonExemptEncryption` | false | 独自の暗号化は使わず、購入通信には Apple の StoreKit を利用 |
 | `CFBundleDevelopmentRegion` | ja | UI は日本語のみ |
-| 署名 | Automatic、Team 未設定 | 配布に使う Apple Developer チームを Xcode で選択 |
+| 署名 | Automatic、Team 未設定 | 配布に使う Apple Developer チームを Xcode で選択。アプリ内購入の検証には、Bundle ID に完全一致する明示的な App ID のプロファイルを使用 |
 | Release の `CAPACITOR_DEBUG` | 空（= false） | `debug.xcconfig` は Debug 構成にのみ適用 |
 | In-App Purchase | 有効 | StoreKit 2 の非消耗型商品。配布には明示的な App ID を使用 |
 | 権限（カメラ・位置情報など） | なし | 使用していないため Usage Description も不要 |
-| 広告 | Google AdMob バナー（無料版のみ） | `GADApplicationIdentifier` と Google の `SKAdNetworkItems` を Info.plist に記載。非パーソナライズ広告のみで、トラッキング許可（ATT）は求めないため `NSUserTrackingUsageDescription` は置かない。**現在の ID は Google のテスト用**（`src/ads/adConfig.ts` と Info.plist） |
+| 広告 | Google AdMob バナー（無料版のみ） | `ios/App/App/Info.plist` の `GADApplicationIdentifier` と `FireTaskBannerUnitID` に同じパブリッシャーの本番 ID を設定。Debug とシミュレータは Google のテスト枠を使用 |
 | App Transport Security | 既定 | アプリ独自の通信先や例外設定はなし |
 
 ## 5. Privacy Manifest（`ios/App/App/PrivacyInfo.xcprivacy`）
 
-調査結果:
+ビルド 4 の Archive には、アプリ、Capacitor、Cordova、AdMob プラグイン、Google Mobile Ads、User Messaging Platform の計 6 件のマニフェストが含まれます。Google Mobile Ads は 7 種類のデータとデバイス ID によるトラッキング、同意管理 SDK は 3 種類のデータを申告しています。[提出情報の App Privacy](APP_STORE_SUBMISSION.md#公開-url-とプライバシー) と Xcode の集約レポートを、実機の通信と照合してください。アプリ側の宣言だけで「収集なし」とは回答できません。
+
+アプリ本体の調査結果
 - 同梱 SDK: Capacitor.framework / Cordova.framework はそれぞれ自前の PrivacyInfo.xcprivacy を持ち、収集なし・トラッキングなし・Required Reason API なしを宣言
 - `@capacitor/preferences` は PrivacyInfo を持たず、SPM で App 実行ファイルに静的リンクされる。`UserDefaults.standard` を使うため、App 側の manifest で申告が必要（ビルド成果物の App バイナリに `_OBJC_CLASS_$_NSUserDefaults` 参照を確認）
 - 自前コード（AppDelegate）と Capacitor/Cordova のバイナリに、ファイルタイムスタンプ・ディスク容量・起動時間・キーボード系の Required Reason API 参照なし（`nm` / `strings` で確認）
 - WebView 内の JavaScript（localStorage 等）は Required Reason API の対象外
 
-宣言内容:
+アプリ本体の宣言内容
 - `NSPrivacyTracking = false`、`NSPrivacyTrackingDomains = []`
 - `NSPrivacyCollectedDataTypes = []`
 - `NSPrivacyAccessedAPICategoryUserDefaults` / `CA92.1`（アプリ自身だけが読み書きする情報）
@@ -159,12 +189,12 @@ xcrun xcresulttool export attachments --path build/app-store/screenshots.xcresul
   --output-path build/app-store/screenshot-attachments
 ```
 
-商品審査用の画像は、StoreKit テストの `iap-review` 添付から取得します。
+撮影テストはシミュレータ専用の起動引数でテスト広告を非表示にします。燃焼は 3 枚から演出がはっきり写った 1 枚を選びます。商品審査用の画像は、StoreKit テストの `iap-review` 添付から取得します。
 
 ## 9. 配布と提出
 
-1. Web 版に更新したプライバシーポリシーとサポートページを反映し、公開 URL を照合します。
+1. AdMob に iOS アプリとバナーを登録します。地域に応じた同意メッセージを設定し、Info.plist、`public/app-ads.txt`、公開 URL を照合します。テスト広告を使い、同意画面・選択の変更・不適切な広告の報告導線を検証します。
 2. Apple Developer の明示的な App ID、配布署名、App Store Connect のアプリレコードと Paid Apps 契約を確認します。
-3. 署名した Release を実機で確認し、App Store Connect の商品を Sandbox で購入・復元します。[実機確認項目](RELEASE_MANUAL_TEST.md)
+3. 署名した Release を実機で確認し、App Store Connect の商品を Sandbox で購入・復元します。テスト広告は AdMob のテストデバイス設定を使用します。[実機確認項目](RELEASE_MANUAL_TEST.md)
 4. `App` スキームから配布用 Archive を作成し、Organizer で Validate App を実行して TestFlight にアップロードします。
 5. TestFlight の実機確認後、審査メモ、スクリーンショットと初回の Plus 商品を該当バージョンの審査提出に添付します。[提出情報](APP_STORE_SUBMISSION.md)

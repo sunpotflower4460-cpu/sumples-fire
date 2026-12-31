@@ -4,6 +4,7 @@ import plistlib
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +31,28 @@ def check_ads(info, public):
     return problems
 
 
+def check_profile(app):
+    """StoreKit needs an explicit App ID, even for on-device Sandbox tests."""
+    profile = app / "embedded.mobileprovision"
+    if not profile.is_file():
+        return ["No embedded provisioning profile in the device archive"]
+    decoded = subprocess.run(["security", "cms", "-D", "-i", str(profile)], capture_output=True)
+    if decoded.returncode:
+        return ["Cannot read the embedded provisioning profile"]
+    data = plistlib.loads(decoded.stdout)
+    entitlements = data["Entitlements"]
+    app_id = entitlements.get("application-identifier", "").partition(".")[2]
+    expires = data["ExpirationDate"].replace(tzinfo=timezone.utc)
+    development = entitlements.get("get-task-allow") is True
+    print(f"Profile: {'development' if development else 'device'}, app ID {app_id}, expires {expires.date()}")
+    problems = []
+    if app_id != BUNDLE:
+        problems.append("Use an explicit Fire Task provisioning profile for StoreKit, not a wildcard")
+    if expires <= datetime.now(timezone.utc):
+        problems.append("The embedded provisioning profile has expired")
+    return problems
+
+
 def inspect_archive(archive):
     app = archive / "Products/Applications/App.app"
     public = app / "public"
@@ -44,6 +67,7 @@ def inspect_archive(archive):
         problems.append("Missing Google SKAdNetwork ID or duplicate entries")
     print(f"{info['CFBundleIdentifier']} {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) "
           f"{info['DTSDKName']}", flush=True)
+    problems.extend(check_profile(app))
     if info["CFBundleIdentifier"] != BUNDLE or info["UIDeviceFamily"] != [1]:
         problems.append("Unexpected bundle ID or device family")
     if info["DTPlatformName"] != "iphoneos" or int(info["DTPlatformVersion"].split(".")[0]) < 26:

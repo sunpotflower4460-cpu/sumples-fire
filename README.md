@@ -154,9 +154,12 @@ GitHub Actions CI でも同じチェックを実行します。
 
 ## iOS アプリ
 
+Fire Task 1.1 (4) の提出準備状況と未確認の項目は [iOS リリース手順](docs/IOS_RELEASE.md) にまとめています。既存の Bundle ID は `com.sunpotflower.sumplesfire` です。App Store Connect では登録済みのアプリと非消耗型商品を照合してください。
+
 ```bash
 npm run ios:sync   # iOS 用ビルド（vite --mode capacitor）+ cap sync
 npm run ios:open   # Xcode で開く
+npm run check:app-store -- /path/to/FireTask.xcarchive  # 実機向け Archive の検査
 ```
 
 - `docs/IOS_RELEASE.md` — ビルド手順、設定の根拠、Privacy Manifest、提出までの手順
@@ -187,7 +190,7 @@ npm run ios:open   # Xcode で開く
 
 タスクと設定は端末内に保存します。アプリへのアカウント登録は不要です。iPhone 版のタスク管理と炭の記録はオフラインで使えます。
 
-Fire Task Plus の価格取得、買い切り購入、復元は Apple の StoreKit が処理します。タスクや記録を送信する機能、広告とアクセス解析 SDK はありません。
+Fire Task Plus の価格取得、買い切り購入、復元は Apple の StoreKit が処理します。iPhone の無料版は Google AdMob のバナー広告に対応しています。タスクや記録を広告 SDK に渡しません。広告の同意管理と外部送信については [プライバシーポリシー](public/privacy.html) に記載しています。開発時はテスト広告に限定し、配布前には本番 ID と公開サイトの app-ads.txt を照合してください。
 
 ## Phase
 

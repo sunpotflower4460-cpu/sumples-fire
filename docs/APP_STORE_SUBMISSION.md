@@ -1,10 +1,10 @@
 # Fire Task 1.1 の App Store 提出情報
 
-Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に iOS 版 1.1 と買い切り商品を登録し、日本語の掲載文、サポート URL、App Review メモを保存しました。どちらも提出準備中です。[iOS 版 1.1 の下書き](https://appstoreconnect.apple.com/apps/6840262464/distribution/ios/version/inflight)
+Fire Task Plus を含む iPhone 版の提出情報です。前回の作業記録では、App Store Connect に iOS 版 1.1 と買い切り商品を登録し、日本語の掲載文、サポート URL、App Review メモを保存しています。以下は広告追加後の入力案です。サインイン後に保存内容と照合してください。[iOS 版 1.1 の下書き](https://appstoreconnect.apple.com/apps/6840262464/distribution/ios/version/inflight)
 
-更新日 2026年12月10日
+更新日 2026年12月31日
 
-> **広告を追加しました（未提出）。** 無料版の画面下部に Google AdMob のバナーを 1 つ表示し、Plus で消えます。下の「広告」「App Privacy」「年齢制限」を App Store Connect に反映してから提出してください。
+> **ビルド 4 は未提出です。** 広告の本番設定が済むまで、実機向け Release は広告をリクエストしません。以下は本番設定後の掲載案です。実際の配信内容を確認してから、広告、App Privacy、年齢制限の回答を更新します。
 
 ## アプリ情報
 
@@ -14,7 +14,7 @@ Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に
 | サブタイトル | やりたくないタスクを、燃やして終わらせる |
 | Bundle ID | com.sunpotflower.sumplesfire |
 | SKU | sumplesfire-ios |
-| バージョンとビルド | 1.1 (3)。登録済みのビルド番号と重複する場合は番号を上げて再 Archive |
+| バージョンとビルド | 1.1 (4)。登録済みのビルド番号と重複する場合は番号を上げて再 Archive |
 | 主言語 | 日本語 |
 | 対応端末 | iPhone、縦画面、iOS 15.0 以降 |
 | 価格と初回配信先 | アプリ本体は無料。日本で配信 |
@@ -58,11 +58,13 @@ Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に
 
     タスク管理,ToDo,先延ばし,やること,焚き火,優先順位,チェックリスト
 
+上記は UTF-8 で 91 バイトです。Apple の上限は 100 バイトです。
+
 ### アップデートの内容
 
 すでに App Store で旧版を配信している場合に入力します。
 
-> 買い切りの Fire Task Plus を追加しました。炎の選択やシャッフル、景色と環境音を組み合わせた焚き火セット、月別と年間のふりかえりを使えます。設定から購入前に試すことができます。
+> 買い切りの Fire Task Plus を追加しました。炎の選択やシャッフル、焚き火セット、月別と年間のふりかえりを設定から試せます。無料版では画面下部に広告が表示されます。Plus を購入すると広告は消えます。
 
 [Apple の掲載情報と文字数の仕様](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)
 
@@ -73,18 +75,19 @@ Fire Task Plus を含む iPhone 版の提出情報です。App Store Connect に
 | プライバシーポリシー | https://sumples-fire.vercel.app/privacy.html |
 | サポート | https://sumples-fire.vercel.app/support.html |
 
-広告を説明するプライバシーポリシーとサポートページは、`main` にマージすると Vercel で公開されます。**App Store Connect の App Privacy は「データの収集なし」で保存済みのため、下の内容への変更が必要です。**
+サポートページには [Apple の Support URL の説明](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) に沿って、メールで問い合わせできる窓口を掲載しました。公開での不具合報告には GitHub Issues も利用できます。審査専用の連絡先は App Store Connect で別途確認します。
+
+マーケティング URL は https://sumples-fire.vercel.app/ を使用し、同じホストの /app-ads.txt が正しい販売者を返すことを確認します。広告追加前の App Privacy は「データの収集なし」でした。広告および同意管理 SDK の利用に合わせて再回答が必要です。
 
 | App Privacy | 入力案と根拠 |
 | --- | --- |
 | データの収集 | あり（広告 SDK による）。タスク、完了履歴、設定は端末内に保存し、送信しない |
-| 収集するデータ | Google Mobile Ads SDK 13.11 のプライバシーマニフェストと [Google の申告ガイド](https://developers.google.com/admob/ios/privacy/data-disclosure) による。下表のとおり |
-| トラッキング | 要判断（下記）。アプリはトラッキング許可を求めず、非パーソナライズ広告のみを要求する |
-| 購入 | Apple の StoreKit が処理。アプリは端末上で商品情報と検証済みの利用権を扱う。入力したタスク、Apple Account の認証情報、支払い情報を開発者へ送信する実装はない |
+| 収集するデータ | Google Mobile Ads SDK 13.11.0 と Google User Messaging Platform 3.1.0 のプライバシーマニフェストと [Google の申告ガイド](https://developers.google.com/admob/ios/privacy/data-disclosure) による。下表のとおり |
+| トラッキング | 実際のデータ利用と照合が必要。アプリは ATT 許可を求めず、広告のパーソナライズとパブリッシャーのファーストパーティ ID を無効にする |
 | 購入 | Apple の StoreKit が処理。アプリは端末上で商品情報と検証済みの利用権を扱う。入力したタスク、Apple Account の認証情報、支払い情報を開発者へ送信する実装はない |
 | 輸出コンプライアンス | Info.plist の ITSAppUsesNonExemptEncryption は false。アプリ独自の暗号実装はなく、StoreKit など OS 標準機能を使用 |
 
-SDK のマニフェストが申告しているデータ（用途はいずれも「サードパーティ広告」「デベロッパの広告」「アナリティクス」の範囲）:
+Google Mobile Ads の申告を下表にまとめました。クラッシュデータ以外の用途は「サードパーティ広告」「デベロッパの広告」「アナリティクス」です。**同意管理 SDK では、おおよその位置情報、製品の操作、パフォーマンスデータについて「アプリの機能」も申告しています。**
 
 | データ | ユーザーに関連付け | トラッキング |
 | --- | --- | --- |
@@ -96,7 +99,7 @@ SDK のマニフェストが申告しているデータ（用途はいずれも�
 | その他の診断データ | いいえ | いいえ |
 | クラッシュデータ（アナリティクスのみ） | いいえ | いいえ |
 
-デバイス ID の「トラッキング」は、広告識別子（IDFA）を使う場合を想定した申告です。このアプリは許可を求めないため IDFA は取得されませんが、申告をマニフェストに合わせて「はい」とするか、「いいえ」とするかは App Store Connect の所有者が判断してください。「はい」にすると、App Store の表示が「ユーザーのトラッキングに使用されるデータ」となり、Apple の規約上トラッキング許可の確認画面が必要になる点に注意してください。迷う場合は「はい」にせず、審査メモで「非パーソナライズ広告のみ、ATT 未使用」と説明する方法もあります。
+上表は SDK の申告です。Google の開示ガイドではパフォーマンスデータがユーザーに関連付けられる場合もあります。最終 Archive のプライバシーレポート、AdMob の配信設定、第三者データとの照合の有無を確認し、実際の利用に合わせて回答します。非パーソナライズ指定や IDFA の不使用だけではトラッキングの有無を判定できません。ATT 許可を取得する実装はないため、Apple の定義でトラッキングとなる配信は有効にしないでください。Google の同意画面だけで ATT 許可を代替することはできません。
 
 [Apple の App Privacy 申告ガイド](https://developer.apple.com/app-store/app-privacy-details/) ・ [輸出コンプライアンスの説明](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)
 
@@ -116,9 +119,9 @@ SDK のマニフェストが申告しているデータ（用途はいずれも�
 | 位置と形式 | 画面下部のアダプティブバナー 1 つ。タブバーとボタンはバナーの上に移動する |
 | 表示しない場面 | Fire の演出中、タスク入力画面、削除の確認、Plus の各画面、オフライン、Plus 購入後 |
 | 広告の種類 | 非パーソナライズ広告のみ（`npa`）。トラッキング許可（ATT）は求めない。内容は General に制限 |
-| 現在の ID | **Google のテスト用 ID**（テスト広告しか出ない）。提出前に、AdMob で作成した本番のアプリ ID を `ios/App/App/Info.plist` の `GADApplicationIdentifier` に、バナーの広告ユニット ID を `src/ads/adConfig.ts` に入れる |
-| 同意画面 | 日本のみの配信のため、EU・英国向けの同意画面（UMP）は表示しない。配信国を広げる場合は対応が必要 |
-| app-ads.txt | AdMob の指示に従い、開発者サイト（App Store Connect のマーケティング URL のドメイン）に置く |
+| 現在の ID | 本番 ID の登録待ち。両方とも `ios/App/App/Info.plist` に設定する。アプリ ID は `GADApplicationIdentifier`、バナー ID は `FireTaskBannerUnitID`。Debug とシミュレータはテスト広告に限定する。実機 Release で未設定の場合は広告を停止し、Archive の検査でエラーにする |
+| 同意画面 | AdMob の「プライバシーとメッセージ」で地域別のメッセージを設定する。実機 Release では [Google UMP](https://developers.google.com/admob/ios/privacy) の確認後にリクエストする。必要な地域では「設定」→「広告のプライバシー設定」で選択を見直せる |
+| app-ads.txt | [AdMob の案内](https://support.google.com/admob/answer/9363762?hl=ja) に従い、管理画面で提示された行を `public/app-ads.txt` に置く。公開後にストアとのリンクとクロール結果を確認する |
 
 [Apple の年齢制限の定義](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)
 
@@ -130,13 +133,18 @@ SDK のマニフェストが申告しているデータ（用途はいずれも�
 | Product ID | com.sunpotflower.sumplesfire.plus |
 | 管理用参照名 | Fire Task Plus Lifetime Unlock |
 | 日本語の表示名 | Fire Task Plus |
-| 日本語の説明 | 22種の炎、焚き火セット、月別・年間ふりかえり、広告なしを買い切りで。（35 文字。保存済みの説明からの変更が必要） |
+| 日本語の説明 | 22種の炎、焚き火セット、月別・年間ふりかえり、広告なしを買い切りで。 |
 | 価格・配信先 | 基準ストア・初期配信先は日本。800円 |
 | ファミリー共有 | オフ（現行設計） |
 | 審査用画像 | 購入画面と価格が見える画像を作成済み。App Store Connect への添付待ち |
-| 審査メモ | 購入・復元の導線と利用できる機能を登録済み |
+| 審査メモ | 下記の購入方法と広告削除の説明を商品側にも反映する |
 
-明示的な App ID を登録し、Paid Apps 契約、税務、銀行情報が有効であることを確認しました。初回の非消耗型商品は、アプリのバージョンと同じ審査提出に含めます。[Fire Task Plus の商品設定](https://appstoreconnect.apple.com/apps/6840262464/distribution/iaps/6840262963)
+### 商品の審査メモ
+
+    Open 設定 (Settings) and tap くわしく見る under Fire Task Plus. Scroll to the one-time purchase button. The price comes from StoreKit. Tap 購入を復元 to restore a previous purchase.
+    Fire Task Plus is a non-consumable unlock for flame styles, saved campfire scenes and sound mixes, and monthly and yearly reviews. It also removes the free version’s banner ad. There is no subscription or separate sign-in.
+
+前回確認済みの明示的な App ID、Paid Apps 契約、税務、銀行情報が現在も有効か確認します。初回の非消耗型商品は、アプリのバージョンと同じ審査提出に含めます。[Fire Task Plus の商品設定](https://appstoreconnect.apple.com/apps/6840262464/distribution/iaps/6840262963)
 
 [Apple の商品情報の仕様](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information) ・ [初回のアプリ内購入の提出手順](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
 
@@ -158,11 +166,11 @@ SDK のマニフェストが申告しているデータ（用途はいずれも�
     The purchase unlocks flame selection, favorites and shuffle, saved scene audio mixes, campfire presets and four custom slots, and reviews of completion records on the device, and removes the banner ad. Restore Purchase restores the Plus entitlement. Task records are stored on the device.
 
     Ads
-    The free version shows one Google AdMob banner at the bottom of the screen. It is hidden during the Fire animation, while writing a task and on Plus screens, and removed after purchasing Plus. Only non-personalized ads are requested; the app does not request App Tracking Transparency permission.
+    The free version shows one Google AdMob banner at the bottom of the screen. It is hidden during the Fire animation, while writing a task and on Plus screens, and removed after purchasing Plus. Only non-personalized ads are requested. The app does not request App Tracking Transparency permission. To report an inappropriate or age-inappropriate ad, open 設定 and select 不適切な広告を報告. Where applicable, the Google consent choices are available under 広告のプライバシー設定.
 
 ## スクリーンショット
 
-2026年12月1日に Release アプリを iPhone シミュレータで起動して中・大サイズを撮り直し、PNG の寸法（透過なし）と表示内容を確認しました。App Store Connect で必須になるのは大サイズです（中サイズは任意）。iPhone 向けの設定であるため iPad 掲載画像は不要です。
+2026年12月31日にビルド 4 の掲載画像を 2 サイズ、各 6 枚撮り直しました。どちらも iPhone シミュレータの画面を記録した透過なしの PNG です。ホーム画面は優先度別の件数と追加ボタンの重なりを修正した後に再撮影しました。撮影時はテスト広告を非表示にしています。同じ構成の小さい画面には Apple の自動縮小を使えます。
 
 - iPhone 17 Pro Max（Dynamic Island、大サイズ・必須）。1320 × 2868 px、下表の順に6枚。[iPhone 17 Pro Max の掲載画像](app-store-screenshots/1.1/iphone-17-pro-max/)
 - iPhone 17 Pro（Dynamic Island、中サイズ・任意）。1206 × 2622 px、下表の順に6枚。[iPhone 17 Pro の掲載画像](app-store-screenshots/1.1/iphone-17-pro/)
@@ -176,15 +184,15 @@ SDK のマニフェストが申告しているデータ（用途はいずれも�
 | 5 | 05-settings | 設定と Fire Task Plus への入口 |
 | 6 | 06-plus | Fire Task Plus の炎を購入前に試す画面 |
 
-商品審査には、Plus の購入ボタンを表示した画像を App Review Screenshot に添付します。[iap-review.png](app-store-screenshots/1.1/iap-review.png)
+商品審査には、ローカル StoreKit の日本向け価格「¥800でPlusを購入」と「購入を復元」が見える [iap-review.png](app-store-screenshots/1.1/iap-review.png) を App Review Screenshot に添付します。1320 × 2868 px の透過なし PNG です。
 
 [Apple のスクリーンショット仕様](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 
 ## App Store Connect で確認する項目
 
-1. AdMob にアプリを登録し、本番のアプリ ID と広告ユニット ID をアプリに入れてビルドし直す（テスト用 ID のままでは収益が出ない）。
+1. AdMob にアプリを登録し、本番のアプリ ID と広告ユニット ID、app-ads.txt を設定する。iOS を再同期し、Archive に対して `npm run check:app-store -- <path.xcarchive>` を実行する。
 2. App Privacy の回答を広告ありの内容に変更して公開する。年齢制限の「広告」を「はい」にする。Plus の商品説明に「広告なし」を足す。
-3. 権利者名、コンテンツ配信権、Apple 審査担当者向けの連絡先を入力する。
+3. 権利者名、コンテンツ配信権、Apple 審査担当者向けの連絡先を入力する。公開用の問い合わせ先と各 URL、日本語の説明、プロモーションテキスト、審査メモを更新する。
 4. 掲載用 iPhone 画像と Fire Task Plus の商品審査用画像を添付する。
 5. 配布署名と Xcode Organizer の検証を行い、ビルドをアップロードする。実機で Sandbox の価格、購入、復元を確認する。
 6. アプリのバージョンと初回の Fire Task Plus 商品を同じ審査提出に追加する。
