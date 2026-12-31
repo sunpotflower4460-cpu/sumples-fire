@@ -91,6 +91,13 @@
 
 .matrix-filter-shell .matrix-cell > span {
   min-width: 0;
+  /* Each right-hand label starts about 15px past the midpoint. Allow
+     74px at the trailing edge for the button and at least 7px of air.
+     Font metrics differ between iOS and other WebKit platforms. */
+  max-inline-size: min(100%, calc(50vw - 96px));
+  word-break: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   color: #67534a;
   font-size: 0.76rem;
   font-weight: 800;

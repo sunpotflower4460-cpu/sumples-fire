@@ -14,14 +14,15 @@ Web（Vite + React）を Capacitor 8.5 で iOS アプリとして配布します
 2026年12月31日、ビルド 4
 
 - lint、型検査、Web 本番ビルド、iOS バンドル検査、単体テスト 468 件、WebKit E2E 56 件を通過しました。npm の依存関係の監査結果は 0 件です。
-- [GitHub Actions のビルドとテスト](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/runs/52869006763) も両ジョブが成功しました。公開サイトのプライバシーポリシー、サポート、ライセンス表示を配布用ファイルと照合しました。
+- 公開サイトのプライバシーポリシー、サポート、ライセンス表示を配布用ファイルと照合しました。[GitHub Actions のビルドとテスト履歴](https://github.com/sunpotflower4460-cpu/sumples-fire/actions/workflows/ci.yml?query=branch%3Amain)
 - iOS 26.2 の iPhone 17 Pro Max シミュレータで AppStoreQA の 3 件が成功し、失敗・スキップは 0 件でした。実際の Release 画面の撮影、タスクの再起動後の保存と Fire の取り消し、ローカル StoreKit での購入・再起動・復元・返金を確認しました。
+- iPhone 17 Pro で撮影テスト 1 件、iPhone SE（第3世代）でタスクと StoreKit の 2 件も成功しました。いずれも iOS 26.2 のシミュレータです。
 - バナーの遅延読み込み、入力時の非表示、広告の同意確認、Plus の購入時に残ったバナーの除去をテストしました。本番向け同意画面はテスト用の応答で検証しています。
-- iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。右列の文字と件数を含め、320、375、402、440 px 幅で再発がないことを確認しました。
+- iPhone 17 Pro の撮影で見つかった「＋」と優先度別の件数の重なりを修正しました。Linux 版の WebKit で検出した文字幅の違いにも対応し、320、375、402、440 px の各幅でラベル・件数と「＋」の間に 4 px 以上の余白があるかテストします。
 - [Google の導入手順](https://developers.google.com/admob/ios/quick-start) に掲載された SKAdNetwork の 50 件を Info.plist と照合しました。サポート画面のメールリンクと広告報告リンクを WebKit で確認しました。
 - 実機用 Release を Fire Task 専用の開発プロファイルで Archive し、arm64、署名、6 件の Privacy Manifest、StoreKit の本番用ブリッジ、テスト商品と模擬購入コードの除外を確認しました。自動選択でワイルドカードの開発プロファイルが選ばれる場合があるため、提出前検査で照合しています。
 - 提出前検査で AdMob の本番アプリ ID、本番バナー ID、app-ads.txt が未設定です。この状態の実機用 Release では広告をリクエストしません。設定後に同期と Archive をやり直してください。
-- このビルドの実機、Apple Sandbox、配布用署名、Organizer の Validate App、App Store Connect の登録内容は未確認です。
+- 開発署名での検証まで完了しました。配布用に書き出すには、Apple の再認証と配布用の証明書・プロファイルが必要です。このビルドの実機、Apple Sandbox、Organizer の Validate App、App Store Connect の登録内容は未確認です。
 
 ### 過去の検証記録
 

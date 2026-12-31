@@ -38,7 +38,7 @@ test('priority counts stay clear of the floating add button at any scroll positi
       const button = document.querySelector('.floating-action')!.getBoundingClientRect();
       return button.left - Math.max(...nodes.map((n) => n.getBoundingClientRect().right));
     });
-    expect(clearance, `count and add button clearance at ${width}px`).toBeGreaterThan(0);
+    expect(clearance, `count and add button clearance at ${width}px`).toBeGreaterThanOrEqual(4);
   }
 });
 
